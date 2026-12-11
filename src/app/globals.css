@@ -9,6 +9,8 @@
 @import '@fontsource/jetbrains-mono/600.css';
 
 html,body{height:100%}
+html{-webkit-tap-highlight-color:transparent}
+:focus:not(:focus-visible){outline:none}
 body{margin:0;background:#fff}
 *{box-sizing:border-box}
 a{color:#0B0B0C}a:hover{color:#3A3A40}
