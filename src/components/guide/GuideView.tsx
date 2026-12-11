@@ -194,9 +194,11 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
   const hasFix = t.fix && !!(r.fixTitle || r.fixText);
   const ctaMode = r.ctaImage === null ? 'mascot' : r.ctaImage ? 'custom' : 'none';
 
+  // Estructura: en el celular todo va en una columna (mismo orden que el DOM).
+  // En escritorio (solo página pública, ver .pub en globals.css) se reparte en dos columnas.
   return (
-    <>
-      <div style={{ padding: '22px 18px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div className="gb">
+      <div className="gb-title" style={{ padding: '22px 18px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {!!r.eyebrow && (
           <p style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.12em', textTransform: 'uppercase', color: '#000', ...pre }}>
             {r.eyebrow}
@@ -207,6 +209,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
         </h1>
       </div>
 
+      <div className="gb-m1">
       {t.video && (
         <div style={{ padding: '14px 14px 0' }}>
           <MaybeLink
@@ -267,6 +270,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
         </div>
       )}
 
+      </div>
+
+      <div className="gb-side">
       {t.learn && (learn.length > 0 || preview) && (
         <div style={{ padding: '22px 14px 0' }}>
           <div style={{ border: '1px solid #ECECEF', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -357,6 +363,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
         </div>
       )}
 
+      </div>
+
+      <div className="gb-m2">
       {t.modules && (
         <div style={{ padding: '24px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
           {modules.length > 0 && (
@@ -523,7 +532,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
 
       {t.whatsapp && (
         <div style={{ padding: '22px 14px 0' }}>
-          <div style={{ background: '#F4F4F4', borderRadius: 20, overflow: 'hidden' }}>
+          <div className="gb-ctacard" style={{ background: '#F4F4F4', borderRadius: 20, overflow: 'hidden' }}>
             {ctaMode !== 'none' && (
               <div style={{ position: 'relative' }}>
                 <img
@@ -588,10 +597,12 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
         </div>
       )}
 
-      <div style={{ padding: '28px 18px 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+      </div>
+
+      <div className="gb-foot" style={{ padding: '28px 18px 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
         <img src="/brand/logo-simbolo.png" alt="Monetize" style={{ height: 16, width: 'auto', opacity: 0.9 }} />
         {!!r.footerText && <p style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.45, color: '#5C5C64', maxWidth: 320 }}>{r.footerText}</p>}
       </div>
-    </>
+    </div>
   );
 }

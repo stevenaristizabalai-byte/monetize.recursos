@@ -132,6 +132,39 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 /* Página pública */
 .pub{min-height:100%;background:#fff}
 .pub-col{max-width:480px;margin:0 auto;position:relative}
+.gb-side:empty{display:none}
+/* Página pública en laptop y escritorio: dos columnas, misma estética que en el celular. */
+@media (min-width:1024px){
+.pub{background:#FAFAFB}
+.pub .pub-head{max-width:none!important}
+.pub .pub-head>div{padding-left:max(28px,calc((100vw - 1100px)/2))!important;padding-right:max(28px,calc((100vw - 1100px)/2))!important}
+/* Barra flotante (al bajar): pastilla centrada con el ancho del contenido. */
+.pub .pub-head>div[style*="top: 10px"]{left:max(10px,calc((100vw - 1140px)/2))!important;right:max(10px,calc((100vw - 1140px)/2))!important;padding-left:22px!important;padding-right:14px!important}
+.pub .pub-col{max-width:1180px;padding:0 40px}
+.pub .gb{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto 1fr auto;column-gap:56px;grid-template-areas:"title title" "m1 side" "m2 side" "foot foot"}
+.pub .gb:not(:has(.gb-side>*)){grid-template-columns:minmax(0,800px);justify-content:center;grid-template-areas:"title" "m1" "m2" "foot"}
+.pub .gb-title{grid-area:title;padding:48px 0 30px!important;gap:14px!important;max-width:900px}
+.pub .gb-title h1{font-size:56px!important;letter-spacing:-0.045em!important}
+.pub .gb-title p{font-size:13px!important}
+.pub .gb-m1{grid-area:m1}
+.pub .gb-m2{grid-area:m2;min-width:0}
+.pub .gb-side{grid-area:side;position:sticky;top:96px;align-self:start}
+.pub .gb-foot{grid-area:foot;padding-top:56px!important}
+.pub .gb-m1>*,.pub .gb-m2>*,.pub .gb-side>*{padding-left:0!important;padding-right:0!important}
+.pub .gb-m1>:first-child,.pub .gb-side>:first-child{padding-top:0!important}
+.pub .gb-m1>p{font-size:16.5px!important;line-height:1.6!important;padding-top:22px!important}
+.pub .gb-m1>div:first-child>a,.pub .gb-m1>div:first-child>div{border-radius:22px!important;box-shadow:0 24px 60px rgba(11,11,12,.10)}
+.pub .gb-side>div>div{background:#FFFFFF;box-shadow:0 10px 30px rgba(11,11,12,.04)}
+.pub .gb-m2>div:first-child{padding-top:40px!important;gap:12px!important}
+.pub .gb-m2 h2{font-size:22px!important}
+.pub .pbox{max-height:240px!important;font-size:13px!important}
+.pub .gb-m2>div{padding-top:28px!important}
+.pub .gb-ctacard{border:1px solid #ECECEF;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+.pub .gb-ctacard>:only-child{grid-column:1/-1}
+.pub .gb-ctacard>div:first-child:not(:only-child) img{height:100%!important;min-height:280px}
+.pub .gb-ctacard>div:last-child{border-top:0!important;padding:32px 30px 28px!important;justify-content:center}
+.pub .gb-ctacard>div:last-child>p:first-child{font-size:28px!important}
+}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}*{transition:none!important}}
 /* Editor: formulario + vista previa */
 .ed-grid{display:grid;grid-template-columns:minmax(0,660px) auto;gap:56px;align-items:start;justify-content:center}

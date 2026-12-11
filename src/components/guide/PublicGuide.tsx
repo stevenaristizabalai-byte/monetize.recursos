@@ -27,6 +27,7 @@ export function PublicGuide({ r, slug }: { r: ResourceInput; slug: string }) {
   return (
     <div className="mz pub">
       <div
+        className="pub-head"
         style={{
           position: 'fixed',
           top: 0,
