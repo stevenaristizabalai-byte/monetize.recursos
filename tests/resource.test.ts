@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults } from '@/lib/resource';
+import { resourceInputSchema } from '@/lib/schema';
+import { SAMPLE_RESOURCE } from '@/lib/sample';
+import { signSession, verifySession } from '@/lib/session-token';
+
+describe('palabra clave', () => {
+  it('convierte a MAYÚSCULAS y quita espacios y acentos', () => {
+    expect(normalizeKeyword('  claude código ')).toBe('CLAUDECODIGO');
+    expect(normalizeKeyword('Agéntes ñ_1-x!')).toBe('AGENTESN_1-X');
+  });
+});
+
+describe('slug', () => {
+  it('normaliza mientras se escribe y limpia al guardar', () => {
+    expect(normalizeSlugInput('Mi Guía  de IA')).toBe('mi-guia-de-ia');
+    expect(normalizeSlugInput('mi-')).toBe('mi-');
+    expect(cleanSlug('--Hola Mundo--')).toBe('hola-mundo');
+    expect(slugFromTitle('Claude Code\ndesde cero')).toBe('claude-code-desde-cero');
+  });
+
+  it('detecta duplicados, reservados y sugiere alternativa', () => {
+    const others = [
+      { id: '1', title: 'Claude', keyword: 'CLAUDE', slug: 'claude-code' },
+      { id: '2', title: 'Otro', keyword: 'OTRO', slug: 'claude-code-2' },
+    ];
+    const u = checkUniqueness('claude', 'claude-code', others, null);
+    expect(u.keywordOwner?.id).toBe('1');
+    expect(u.slugOwner?.id).toBe('1');
+    expect(u.slugSuggestion).toBe('claude-code-3');
+    // El propio recurso no cuenta como duplicado.
+    const self = checkUniqueness('CLAUDE', 'claude-code', others, '1');
+    expect(self.keywordOwner).toBeNull();
+    expect(self.slugOwner).toBeNull();
+    expect(checkUniqueness('X', 'admin', others).slugReserved).toBe(true);
+  });
+});
+
+describe('enlaces', () => {
+  it('solo permite http(s)', () => {
+    expect(safeHref('javascript:alert(1)')).toBeUndefined();
+    expect(safeHref('chat.whatsapp.com/abc')).toBe('https://chat.whatsapp.com/abc');
+    expect(safeHref('')).toBeUndefined();
+    expect(safeHref('http://x.com')).toBe('http://x.com/');
+  });
+  it('detecta la plataforma de video', () => {
+    expect(videoPlatform('https://youtu.be/x')).toBe('youtube');
+    expect(videoPlatform('https://www.loom.com/share/x')).toBe('loom');
+    expect(videoPlatform('https://vimeo.com/1')).toBe('vimeo');
+    expect(videoPlatform('https://x.com')).toBeNull();
+  });
+});
+
+describe('esquema del servidor', () => {
+  it('acepta el recurso de ejemplo y normaliza clave y slug', () => {
+    const r = resourceInputSchema.parse({ ...SAMPLE_RESOURCE, keyword: 'claude ia', slug: '-Claude Code-' });
+    expect(r.keyword).toBe('CLAUDEIA');
+    expect(r.slug).toBe('claude-code');
+    expect(r.toggles.video).toBe(true);
+  });
+  it('rechaza palabra clave o slug vacíos', () => {
+    const bad = resourceInputSchema.safeParse({ ...SAMPLE_RESOURCE, keyword: '  ' });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0].path[0]).toBe('keyword');
+    expect(resourceInputSchema.safeParse({ ...SAMPLE_RESOURCE, slug: '---' }).success).toBe(false);
+  });
+  it('rechaza imágenes con protocolos peligrosos', () => {
+    expect(resourceInputSchema.safeParse({ ...SAMPLE_RESOURCE, videoThumb: 'javascript:x' }).success).toBe(false);
+  });
+  it('completa interruptores faltantes', () => {
+    const r = resourceInputSchema.parse({ ...SAMPLE_RESOURCE, toggles: { video: false } });
+    expect(r.toggles.video).toBe(false);
+    expect(r.toggles.modules).toBe(true);
+    expect(withDefaults({ title: 'x' }).toggles.joinBtn).toBe(true);
+  });
+});
+
+describe('sesión local', () => {
+  it('firma y verifica; rechaza manipulación y caducidad', async () => {
+    const t = await signSession('a@b.com', 'secret');
+    expect(await verifySession(t, 'secret')).toBe('a@b.com');
+    expect(await verifySession(t, 'otro')).toBeNull();
+    expect(await verifySession(t.slice(0, -2) + 'xx', 'secret')).toBeNull();
+    expect(await verifySession(await signSession('a@b.com', 'secret', -10), 'secret')).toBeNull();
+  });
+});
