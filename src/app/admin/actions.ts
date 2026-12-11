@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin, signOut } from '@/lib/auth';
-import { DuplicateError, MAX_IMAGE_BYTES, ALLOWED_IMAGE_TYPES, repo } from '@/lib/repo';
+import { DuplicateError, MAX_IMAGE_BYTES, ALLOWED_IMAGE_TYPES, repo, resourceImages } from '@/lib/repo';
 import { RESERVED_SLUGS, plainTitle, type Resource } from '@/lib/resource';
 import { resourceInputSchema } from '@/lib/schema';
 
@@ -42,6 +42,7 @@ export async function saveResource(id: string | null, payload: unknown): Promise
     revalidatePath('/admin');
     revalidatePath(`/${resource.slug}`);
     if (previous && previous.slug !== resource.slug) revalidatePath(`/${previous.slug}`);
+    await cleanImages(previous ? resourceImages(previous).filter((u) => !resourceImages(resource).includes(u)) : []);
     return { ok: true, resource };
   } catch (e) {
     if (e instanceof DuplicateError) return { ok: false, field: e.field, message: SAVE_BLOCKED };
@@ -56,6 +57,7 @@ export async function deleteResource(id: string): Promise<{ ok: boolean; message
     const removed = await repo.remove(id);
     revalidatePath('/admin');
     if (removed) revalidatePath(`/${removed.slug}`);
+    await cleanImages(removed ? resourceImages(removed) : []);
     return { ok: true };
   } catch (e) {
     console.error('deleteResource', e);
@@ -80,4 +82,13 @@ export async function uploadImage(form: FormData): Promise<{ url?: string; error
 export async function logout() {
   await signOut();
   redirect('/login');
+}
+
+/** Limpieza de imágenes sin usar; si falla no afecta a la acción principal. */
+async function cleanImages(released: string[]) {
+  try {
+    await repo.cleanImages(released);
+  } catch (e) {
+    console.error('cleanImages', e);
+  }
 }

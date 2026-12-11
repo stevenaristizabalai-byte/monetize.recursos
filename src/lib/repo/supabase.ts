@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { withDefaults, type Resource, type ResourceInput } from '../resource';
 import { STORAGE_BUCKET } from '../env';
 import { supabasePublic, supabaseSession } from '../supabase/server';
-import { ALLOWED_IMAGE_TYPES, DuplicateError, type ResourceRepo } from './types';
+import { ALLOWED_IMAGE_TYPES, DuplicateError, ORPHAN_GRACE_MS, type ResourceRepo } from './types';
 
 type Row = {
   id: string;
@@ -173,5 +173,31 @@ export const supabaseRepo: ResourceRepo = {
       .upload(key, file, { contentType: file.type, cacheControl: '31536000', upsert: false });
     if (error) throw new Error(error.message);
     return db.storage.from(STORAGE_BUCKET).getPublicUrl(key).data.publicUrl;
+  },
+  async cleanImages(released = []) {
+    const db = await supabaseSession();
+    const bucket = db.storage.from(STORAGE_BUCKET);
+    const used = JSON.stringify(await supabaseRepo.list());
+    const releasedKeys = new Set(released.map((u) => u.match(/images\/[^?#]+/)?.[0]).filter(Boolean));
+    const { data: folders, error } = await bucket.list('images', { limit: 1000 });
+    if (error) throw new Error(error.message);
+    const doomed: string[] = [];
+    for (const folder of folders ?? []) {
+      if (folder.id) continue; // solo carpetas (una por mes)
+      const { data: files, error: e2 } = await bucket.list(`images/${folder.name}`, { limit: 1000 });
+      if (e2) throw new Error(e2.message);
+      for (const f of files ?? []) {
+        if (!f.id) continue;
+        const key = `images/${folder.name}/${f.name}`;
+        if (used.includes(key)) continue;
+        const old = Date.now() - Date.parse(f.created_at ?? '') > ORPHAN_GRACE_MS;
+        if (old || releasedKeys.has(key)) doomed.push(key);
+      }
+    }
+    if (doomed.length) {
+      const { error: e3 } = await bucket.remove(doomed);
+      if (e3) throw new Error(e3.message);
+    }
+    return doomed.length;
   },
 };

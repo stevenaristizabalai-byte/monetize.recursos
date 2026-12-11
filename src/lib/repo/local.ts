@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { withDefaults, type Resource, type ResourceInput } from '../resource';
 import { SAMPLE_RESOURCE } from '../sample';
-import { ALLOWED_IMAGE_TYPES, DuplicateError, type ResourceRepo } from './types';
+import { ALLOWED_IMAGE_TYPES, DuplicateError, ORPHAN_GRACE_MS, type ResourceRepo } from './types';
 
 /**
  * Modo local: guarda los recursos en `.data/resources.json` y las imágenes en
@@ -95,5 +95,25 @@ export const localRepo: ResourceRepo = {
     const name = `${randomUUID()}.${ext}`;
     await fs.writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
     return `/media/${name}`;
+  },
+  async cleanImages(released = []) {
+    const used = JSON.stringify(await readAll());
+    let names: string[];
+    try {
+      names = await fs.readdir(UPLOAD_DIR);
+    } catch {
+      return 0;
+    }
+    let n = 0;
+    for (const name of names) {
+      if (used.includes(`/media/${name}`)) continue;
+      const file = path.join(UPLOAD_DIR, name);
+      const old = Date.now() - (await fs.stat(file)).mtimeMs > ORPHAN_GRACE_MS;
+      if (old || released.some((u) => u.endsWith(`/media/${name}`))) {
+        await fs.unlink(file);
+        n++;
+      }
+    }
+    return n;
   },
 };
