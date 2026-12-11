@@ -27,7 +27,13 @@ export async function saveResource(id: string | null, payload: unknown): Promise
   if (RESERVED_SLUGS.has(input.slug)) return { ok: false, field: 'slug', message: SAVE_BLOCKED };
 
   // Comprobación previa con mensaje claro; la restricción UNIQUE de la base de datos es la garantía final.
-  const all = await repo.list();
+  let all: Resource[];
+  try {
+    all = await repo.list();
+  } catch (e) {
+    console.error('saveResource list', e);
+    return { ok: false, message: 'No pudimos guardar el recurso. Inténtalo de nuevo en unos segundos.' };
+  }
   const kwOwner = all.find((r) => r.id !== id && r.keyword === input.keyword);
   if (kwOwner)
     return { ok: false, field: 'keyword', message: `Esta palabra clave ya la usa «${plainTitle(kwOwner.title)}». Elige otra.` };

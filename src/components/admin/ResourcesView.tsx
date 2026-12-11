@@ -58,7 +58,13 @@ export function ResourcesView({ rows: initialRows, baseUrl }: { rows: Row[]; bas
     if (!pending) return;
     const target = pending;
     startDelete(async () => {
-      const res = await deleteResource(target.id);
+      let res: Awaited<ReturnType<typeof deleteResource>>;
+      try {
+        res = await deleteResource(target.id);
+      } catch (e) {
+        console.error('deleteResource', e);
+        res = { ok: false, message: 'No pudimos conectar con el servidor. Inténtalo de nuevo.' };
+      }
       if (res.ok) {
         setRows((rs) => rs.filter((r) => r.id !== target.id));
         setPending(null);

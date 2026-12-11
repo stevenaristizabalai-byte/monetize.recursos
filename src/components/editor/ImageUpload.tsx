@@ -20,13 +20,18 @@ export function ImageUpload({ label, onUploaded, onError }: { label: string; onU
     const limit = file.type === 'image/gif' ? 5 : 25;
     if (file.size > limit * 1024 * 1024) return onError(`La imagen pesa más de ${limit} MB.`);
     start(async () => {
-      const small = await compressImage(file);
-      if (small.size > 5 * 1024 * 1024) return onError('La imagen pesa más de 5 MB incluso reducida.');
-      const fd = new FormData();
-      fd.append('file', small);
-      const res = await uploadImage(fd);
-      if (res.url) onUploaded(res.url);
-      else onError(res.error ?? 'No pudimos subir la imagen.');
+      try {
+        const small = await compressImage(file);
+        if (small.size > 5 * 1024 * 1024) return onError('La imagen pesa más de 5 MB incluso reducida.');
+        const fd = new FormData();
+        fd.append('file', small);
+        const res = await uploadImage(fd);
+        if (res.url) onUploaded(res.url);
+        else onError(res.error ?? 'No pudimos subir la imagen.');
+      } catch (err) {
+        console.error('uploadImage', err);
+        onError('No pudimos subir la imagen. Revisa tu internet e inténtalo de nuevo.');
+      }
     });
   };
 

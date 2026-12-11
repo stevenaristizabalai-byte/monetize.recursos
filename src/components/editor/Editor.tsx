@@ -50,6 +50,29 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
   const snap = useMemo(() => JSON.stringify(r), [r]);
   const dirty = snap !== savedSnap;
   useEffect(() => guard.setDirty(dirty), [dirty, guard]);
+
+  // Copia de seguridad en este navegador de lo que aún no se ha guardado,
+  // para recuperarlo si la página se recarga o se cierra por un error.
+  useEffect(() => {
+    if (!dirty) return;
+    const t = setTimeout(() => writeDraft(id, snap), 400);
+    return () => clearTimeout(t);
+  }, [dirty, id, snap]);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const draft = readDraft(initialId);
+    if (draft && draft !== JSON.stringify(initial)) {
+      try {
+        setR({ ...initial, ...(JSON.parse(draft) as ResourceInput) });
+        setToast({ msg: 'Recuperamos los cambios que no habías guardado.' });
+        setTimeout(() => setToast(null), 4500);
+      } catch {
+        clearDraft(initialId);
+      }
+    }
+  }, [initial, initialId]);
   useEffect(() => () => guard.setDirty(false), [guard]);
   useEffect(() => {
     const t = timers.current;
@@ -126,7 +149,16 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
     }
     const payload: ResourceInput = { ...r, slug };
     startSave(async () => {
-      const res = await saveResource(id, payload);
+      let res: Awaited<ReturnType<typeof saveResource>>;
+      try {
+        res = await saveResource(id, payload);
+      } catch (e) {
+        // Un fallo de red o del servidor no debe tirar la página ni perder lo escrito.
+        console.error('saveResource', e);
+        setSaveErr(NETWORK_ERROR);
+        showToast(NETWORK_ERROR, true);
+        return;
+      }
       if (!res.ok) {
         setSaveErr(res.field ? SAVE_BLOCKED : res.message);
         if (res.field) setSecOpen((s) => ({ ...s, info: true }));
@@ -144,6 +176,8 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
         // Cambia la URL a la de edición sin recargar ni perder el estado.
         window.history.replaceState(null, '', `/admin/${newId}`);
       }
+      clearDraft(id);
+      if (!id) clearDraft(newId);
       showToast(id ? 'Cambios guardados.' : 'Recurso creado. Ya puedes compartir su enlace.');
     });
   }, [blocked, id, r, saving, slug]);
@@ -752,4 +786,26 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
       )}
     </main>
   );
+}
+
+const NETWORK_ERROR = 'No pudimos conectar con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.';
+
+/* ——— Borrador local (localStorage) ——— */
+const draftKey = (id: string | null) => `mr:draft:${id ?? 'new'}`;
+function writeDraft(id: string | null, json: string) {
+  try {
+    localStorage.setItem(draftKey(id), json);
+  } catch {}
+}
+function readDraft(id: string | null) {
+  try {
+    return localStorage.getItem(draftKey(id));
+  } catch {
+    return null;
+  }
+}
+function clearDraft(id: string | null) {
+  try {
+    localStorage.removeItem(draftKey(id));
+  } catch {}
 }
