@@ -36,7 +36,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
   const guard = useNavGuard();
   const [id, setId] = useState(initialId);
   const [r, setR] = useState<ResourceInput>(initial);
-  const [savedSnap, setSavedSnap] = useState(() => (initialId ? JSON.stringify(initial) : ''));
+  const [savedSnap, setSavedSnap] = useState(() => JSON.stringify(initial));
   const [slugTouched, setSlugTouched] = useState(!!initialId);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(initialId ? initial.slug : null);
   const [secOpen, setSecOpen] = useState<Partial<Record<SectionKey, boolean>>>({});
