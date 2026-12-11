@@ -6,7 +6,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: 'Monetize Resources', template: '%s — Monetize' },
   description: 'Aprende. Construye. Automatiza. Monetiza.',
-  icons: { icon: '/brand/logo-simbolo.png' },
+  icons: { icon: '/brand/logo-simbolo.png', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Monetize', statusBarStyle: 'default' },
 };
 
 export const viewport: Viewport = {
