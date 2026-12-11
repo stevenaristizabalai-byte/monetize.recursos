@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { I } from '../icons';
 import { uploadImage } from '@/app/admin/actions';
+import { compressImage } from '@/lib/compress-image';
 
 /** Botón "Subir imagen" que sube el archivo y devuelve su URL. */
 export function ImageUpload({ label, onUploaded, onError }: { label: string; onUploaded: (url: string) => void; onError: (msg: string) => void }) {
@@ -15,10 +16,14 @@ export function ImageUpload({ label, onUploaded, onError }: { label: string; onU
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) return onError('Selecciona un archivo de imagen.');
-    if (file.size > 5 * 1024 * 1024) return onError('La imagen pesa más de 5 MB.');
-    const fd = new FormData();
-    fd.append('file', file);
+    // Las fotos grandes se aceptan porque se reducen antes de subir; los GIF se suben tal cual.
+    const limit = file.type === 'image/gif' ? 5 : 25;
+    if (file.size > limit * 1024 * 1024) return onError(`La imagen pesa más de ${limit} MB.`);
     start(async () => {
+      const small = await compressImage(file);
+      if (small.size > 5 * 1024 * 1024) return onError('La imagen pesa más de 5 MB incluso reducida.');
+      const fd = new FormData();
+      fd.append('file', small);
       const res = await uploadImage(fd);
       if (res.url) onUploaded(res.url);
       else onError(res.error ?? 'No pudimos subir la imagen.');
