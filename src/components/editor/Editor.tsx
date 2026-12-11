@@ -173,21 +173,20 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
 
   return (
     <main style={{ flex: 1, minWidth: 0, padding: '32px 48px 56px', display: 'flex', flexDirection: 'column', gap: 24, background: '#FCFCFC', minHeight: '100vh' }}>
-      <header style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
-        <div>
-          <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>{id ? 'Editar recurso' : 'Crear recurso'}</h1>
-          {id && <p style={{ fontSize: 15, color: '#5C5C64', marginTop: 6 }}>{plainTitle(r.title)}</p>}
-        </div>
-        {publishedSlug && (
-          <a href={`/${publishedSlug}`} target="_blank" rel="noopener noreferrer" className="btn btn-s btn-sm" style={{ height: 42 }}>
-            <I.eye size={17} />
-            Ver recurso publicado
-          </a>
-        )}
-      </header>
-
       <div className="ed-grid">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14, minWidth: 0 }}>
+          <header style={{ marginBottom: 10, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
+            <div>
+              <h1 style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>{id ? 'Editar recurso' : 'Crear recurso'}</h1>
+              {id && <p style={{ fontSize: 15, color: '#5C5C64', marginTop: 6 }}>{plainTitle(r.title)}</p>}
+            </div>
+            {publishedSlug && (
+              <a href={`/${publishedSlug}`} target="_blank" rel="noopener noreferrer" className="btn btn-s btn-sm" style={{ height: 42 }}>
+                <I.eye size={17} />
+                Ver recurso publicado
+              </a>
+            )}
+          </header>
           {/* ——— Información ——— */}
           <Section id="sec-info" icon={<I.info size={20} />} title="Información" subtitle="Lo primero que verá la persona al abrir tu enlace." {...sec('info')}>
             <div>

@@ -134,6 +134,6 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub-col{max-width:480px;margin:0 auto;position:relative}
 @media (prefers-reduced-motion:reduce){.fade{animation:none}*{transition:none!important}}
 /* Editor: formulario + vista previa */
-.ed-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:32px;align-items:start}
-@media (max-width:1100px){.ed-grid{grid-template-columns:minmax(0,1fr)}.ed-preview{position:static!important;margin:0 auto}}
+.ed-grid{display:grid;grid-template-columns:minmax(0,660px) auto;gap:56px;align-items:start;justify-content:center}
+@media (max-width:1100px){.ed-grid{grid-template-columns:minmax(0,660px);gap:32px}.ed-preview{position:static!important;margin:0 auto}}
 @media (max-width:760px){.mz-admin main{padding-left:20px!important;padding-right:20px!important}}
