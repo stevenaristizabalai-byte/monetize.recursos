@@ -378,10 +378,7 @@ export function YouTubePlayer({
         {/* Vista previa: botón "Play" mientras el video corre en silencio */}
         {preview && ready && !failed && (
           <button type="button" onClick={playForReal} className="ytp-preplay" aria-label="Reproducir el video con sonido desde el principio">
-            <svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true">
-              <path className="ytp-preplay-bg" d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55C3.97 2.33 2.27 4.81 1.48 7.74.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z" />
-              <path d="M45 24 27 14v20z" fill="#fff" />
-            </svg>
+            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" fill="#fff" /></svg>
           </button>
         )}
 
