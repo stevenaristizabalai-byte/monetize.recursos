@@ -244,7 +244,8 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
               videoId={vYt.id}
               start={vYt.start}
               autoMuted
-              poster={<div style={{ width: '100%', height: '100%', background: '#000' }} />}
+              // Mientras YouTube carga se ve el primer cuadro del video (su miniatura), no un recuadro negro.
+              poster={<img src={`https://i.ytimg.com/vi/${vYt.id}/hqdefault.jpg`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
             />
           ) : vEmbed && playing === 'main' ? (
             <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>

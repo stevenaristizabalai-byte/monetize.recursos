@@ -1,5 +1,6 @@
 'use client';
 
+import { preconnect } from 'react-dom';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 
 /*
@@ -119,6 +120,12 @@ export function YouTubePlayer({
   const [scrub, setScrub] = useState<number | null>(null);
 
   const playing = state === S.PLAYING || state === S.BUFFERING;
+
+  // Abrir la conexión con YouTube cuanto antes para que el video arranque más rápido.
+  preconnect('https://www.youtube.com');
+  preconnect('https://www.youtube-nocookie.com');
+  preconnect('https://i.ytimg.com');
+  preconnect('https://www.google.com');
 
   // Crear el reproductor.
   useEffect(() => {
