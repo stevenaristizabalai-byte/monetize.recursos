@@ -43,7 +43,7 @@ declare global {
   }
 }
 
-const S = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3 };
+const S = { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
 
 let apiPromise: Promise<YTNamespace> | null = null;
 function loadApi(): Promise<YTNamespace> {
@@ -111,6 +111,8 @@ export function YouTubePlayer({
   const [preview, setPreview] = useState(autoMuted);
   const previewRef = useRef(autoMuted);
   previewRef.current = preview;
+  const startedRef = useRef(false);
+  const resumes = useRef(0);
   const [showUi, setShowUi] = useState(true);
   const [fs, setFs] = useState(false); // pantalla completa real
   const [pseudoFs, setPseudoFs] = useState(false); // iPhone: ocupa la pantalla con CSS
@@ -171,7 +173,15 @@ export function YouTubePlayer({
                 return;
               }
               setState(e.data);
-              if (e.data === S.PLAYING) setStarted(true);
+              if (e.data === S.PLAYING) {
+                startedRef.current = true;
+                setStarted(true);
+              }
+              // En vista previa nunca se queda en pausa (YouTube a veces la pausa sola, p. ej. al salir de pantalla).
+              if (e.data === S.PAUSED && previewRef.current && startedRef.current && resumes.current < 5) {
+                resumes.current += 1;
+                e.target.playVideo();
+              }
               setDur(e.target.getDuration());
               setMuted(e.target.isMuted());
             },
@@ -190,6 +200,19 @@ export function YouTubePlayer({
     // autoMuted solo se lee al crear el reproductor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, start]);
+
+  // Al volver a la pestaña, la vista previa sigue corriendo.
+  useEffect(() => {
+    if (!preview) return;
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && startedRef.current) {
+        resumes.current = 0;
+        player.current?.playVideo();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [preview]);
 
   // Tiempo actual mientras se reproduce.
   useEffect(() => {
@@ -366,6 +389,12 @@ export function YouTubePlayer({
           <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
             {poster}
           </div>
+        )}
+
+        {/* En pausa o al terminar, YouTube pone encima su título, su ícono central y "Más videos".
+            Este velo los tapa para que solo se vea nuestro botón. */}
+        {started && !failed && (state === S.PAUSED || state === S.CUED || state === S.ENDED) && (
+          <div aria-hidden className="ytp-veil" />
         )}
 
         {failed && (
