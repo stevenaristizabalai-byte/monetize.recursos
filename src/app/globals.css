@@ -142,6 +142,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 /* En pausa: la imagen queda nítida; solo se difuminan las franjas de arriba y abajo,
    donde YouTube pone su título, "Más videos" y su logo. */
 .ytp-veil{position:absolute;inset:0;pointer-events:none}
+.ytp-bezel-guard{position:absolute;left:50%;top:50%;width:220px;height:220px;margin:-110px 0 0 -110px;background:rgba(0,0,0,.12);pointer-events:none;border-radius:50%;-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);-webkit-mask-image:radial-gradient(circle,#000 52%,transparent 70%);mask-image:radial-gradient(circle,#000 52%,transparent 70%)}
 .ytp-veil::before,.ytp-veil::after{content:"";position:absolute;left:0;right:0;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ytp-veil::before{top:0;height:24%;background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,0));-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent)}
 .ytp-veil::after{bottom:0;height:30%;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.6));-webkit-mask-image:linear-gradient(transparent,#000 45%);mask-image:linear-gradient(transparent,#000 45%)}

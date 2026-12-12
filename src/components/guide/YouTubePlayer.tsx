@@ -113,6 +113,15 @@ export function YouTubePlayer({
   const previewRef = useRef(autoMuted);
   previewRef.current = preview;
   const startedRef = useRef(false);
+  // YouTube dibuja su propio ícono de play/pausa en el centro durante ~1 s cada vez que cambia de estado.
+  const [bezel, setBezel] = useState(false);
+  const bezelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const guardBezel = useCallback(() => {
+    setBezel(true);
+    clearTimeout(bezelTimer.current);
+    bezelTimer.current = setTimeout(() => setBezel(false), 1100);
+  }, []);
+  useEffect(() => () => clearTimeout(bezelTimer.current), []);
   const resumes = useRef(0);
   const [showUi, setShowUi] = useState(true);
   const [fs, setFs] = useState(false); // pantalla completa real
@@ -175,11 +184,13 @@ export function YouTubePlayer({
             onStateChange: (e) => {
               // En vista previa el video se repite en bucle.
               if (e.data === S.ENDED && previewRef.current) {
+                guardBezel();
                 e.target.seekTo(0, true);
                 e.target.playVideo();
                 return;
               }
               setState(e.data);
+              if (e.data === S.PLAYING || e.data === S.PAUSED) guardBezel();
               if (e.data === S.PLAYING) {
                 startedRef.current = true;
                 setStarted(true);
@@ -403,6 +414,9 @@ export function YouTubePlayer({
         {started && !failed && (state === S.PAUSED || state === S.CUED || state === S.ENDED) && (
           <div aria-hidden className="ytp-veil" />
         )}
+
+        {/* Tapa el ícono central de YouTube mientras aparece y se desvanece. */}
+        {!failed && <div aria-hidden className="ytp-bezel-guard" style={{ opacity: bezel ? 1 : 0, transition: bezel ? 'none' : 'opacity .35s ease' }} />}
 
         {failed && (
           <p style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, padding: 20, textAlign: 'center' }}>
