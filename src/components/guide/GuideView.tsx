@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { I } from '../icons';
 import { DefaultThumb, PlayBadge } from './Thumb';
 import { copyText } from '@/lib/clipboard';
-import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput } from '@/lib/resource';
+import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, videoThumbUrl, youtubeInfo, type ResourceInput } from '@/lib/resource';
 import { YouTubePlayer } from './YouTubePlayer';
 
 /* ───────────────────────── Progreso del visitante ───────────────────────── */
@@ -207,6 +207,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
   const ctaEmbed = videoEmbedUrl(r.ctaVideoUrl);
   // YouTube usa un reproductor con controles propios; Vimeo y Loom, el suyo.
   const vYt = youtubeInfo(r.videoUrl);
+  const thumb = r.videoThumb || videoThumbUrl(r.videoUrl);
   const ctaYt = youtubeInfo(r.ctaVideoUrl);
   const [playing, setPlaying] = useState<'main' | 'cta' | null>(null);
   useEffect(() => setPlaying(null), [vEmbed, ctaEmbed]);
@@ -238,12 +239,12 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
       {t.video && (
         <div style={{ padding: '14px 14px 0' }}>
           {vYt ? (
-            // YouTube: empieza solo y en silencio, con el botón "Activar sonido".
+            // YouTube: empieza solo y en silencio; el botón Play lo reinicia con sonido.
             <YouTubePlayer
               videoId={vYt.id}
               start={vYt.start}
               autoMuted
-              poster={r.videoThumb ? <img src={r.videoThumb} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <DefaultThumb />}
+              poster={thumb ? <img src={thumb} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <DefaultThumb />}
             />
           ) : vEmbed && playing === 'main' ? (
             <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
@@ -254,8 +255,8 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
               const box: CSSProperties = { position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden' };
               const inner = (
                 <>
-                  {r.videoThumb ? (
-                    <img src={r.videoThumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  {thumb ? (
+                    <img src={thumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <DefaultThumb />
                   )}

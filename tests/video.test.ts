@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { videoEmbedUrl } from '../src/lib/resource';
+import { videoEmbedUrl, videoThumbUrl } from '../src/lib/resource';
 
 const yt = (id: string, extra = '') => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&modestbranding=1${extra}`;
 
@@ -31,5 +31,15 @@ describe('youtubeInfo', () => {
   it('extrae id e inicio', () => {
     expect(youtubeInfo('https://youtu.be/dQw4w9WgXcQ?t=90')).toEqual({ id: 'dQw4w9WgXcQ', start: 90 });
     expect(youtubeInfo('https://vimeo.com/123')).toBeNull();
+  });
+});
+
+describe('videoThumbUrl', () => {
+  it('usa la miniatura de YouTube cuando no hay imagen', () => {
+    expect(videoThumbUrl('https://youtu.be/dQw4w9WgXcQ?t=30')).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg');
+  });
+  it('devuelve null para otros enlaces', () => {
+    expect(videoThumbUrl('https://vimeo.com/123')).toBeNull();
+    expect(videoThumbUrl('')).toBeNull();
   });
 });

@@ -25,6 +25,7 @@ import {
   type ResourceInput,
   type ResourceRef,
   type ToggleKey,
+  videoThumbUrl,
 } from '@/lib/resource';
 
 type SectionKey = 'info' | 'video' | 'learn' | 'checklist' | 'modules' | 'whatsapp';
@@ -355,8 +356,8 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
               <Label>Imagen del video</Label>
               <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ position: 'relative', width: 220, aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', flex: 'none' }}>
-                  {r.videoThumb ? (
-                    <img src={r.videoThumb} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  {r.videoThumb || videoThumbUrl(r.videoUrl) ? (
+                    <img src={r.videoThumb || videoThumbUrl(r.videoUrl)!} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <DefaultThumb />
                   )}
@@ -376,7 +377,9 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                       </button>
                     )}
                   </div>
-                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · 1280 × 720 px recomendado</p>
+                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>
+                    {!r.videoThumb && videoThumbUrl(r.videoUrl) ? 'Si no subes una, se usa la miniatura del video de YouTube.' : 'JPG o PNG · 1280 × 720 px recomendado'}
+                  </p>
                 </div>
               </div>
             </div>

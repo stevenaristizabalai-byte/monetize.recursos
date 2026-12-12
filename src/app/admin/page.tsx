@@ -3,6 +3,7 @@ import { ResourcesView } from '@/components/admin/ResourcesView';
 import { requireAdmin } from '@/lib/auth';
 import { repo } from '@/lib/repo';
 import { siteUrl } from '@/lib/env';
+import { videoThumbUrl } from '@/lib/resource';
 
 export const metadata: Metadata = { title: 'Mis recursos' };
 
@@ -15,7 +16,7 @@ export default async function ResourcesPage() {
     slug: r.slug,
     keyword: r.keyword,
     updatedAt: r.updatedAt,
-    thumb: r.videoThumb,
+    thumb: r.videoThumb || videoThumbUrl(r.videoUrl),
     mods: {
       video: r.toggles.video,
       modules: r.toggles.modules && r.modules.length > 0,
