@@ -185,8 +185,8 @@ export function YouTubePlayer({
               if (e.data === S.PLAYING && !startedRef.current) {
                 startedRef.current = true;
                 // Al arrancar, YouTube muestra unos segundos su propio botón de pausa y el título.
-                // En la vista previa la imagen inicial los tapa hasta que YouTube los esconde.
-                if (previewRef.current) revealTimer.current = setTimeout(() => setStarted(true), 3500);
+                // En la vista previa la imagen inicial se queda un instante y luego se desvanece.
+                if (previewRef.current) revealTimer.current = setTimeout(() => setStarted(true), 900);
                 else setStarted(true);
               }
               // En vista previa nunca se queda en pausa (YouTube a veces la pausa sola, p. ej. al salir de pantalla).
@@ -401,8 +401,8 @@ export function YouTubePlayer({
           }}
         />
 
-        {poster && !started && !failed && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+        {poster && !failed && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', opacity: started ? 0 : 1, transition: 'opacity .45s ease' }}>
             {poster}
           </div>
         )}
