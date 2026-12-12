@@ -113,15 +113,8 @@ export function YouTubePlayer({
   const previewRef = useRef(autoMuted);
   previewRef.current = preview;
   const startedRef = useRef(false);
-  // YouTube dibuja su propio ícono de play/pausa en el centro durante ~1 s cada vez que cambia de estado.
-  const [bezel, setBezel] = useState(false);
-  const bezelTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const guardBezel = useCallback(() => {
-    setBezel(true);
-    clearTimeout(bezelTimer.current);
-    bezelTimer.current = setTimeout(() => setBezel(false), 1100);
-  }, []);
-  useEffect(() => () => clearTimeout(bezelTimer.current), []);
+  const revealTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(revealTimer.current), []);
   const resumes = useRef(0);
   const [showUi, setShowUi] = useState(true);
   const [fs, setFs] = useState(false); // pantalla completa real
@@ -184,16 +177,17 @@ export function YouTubePlayer({
             onStateChange: (e) => {
               // En vista previa el video se repite en bucle.
               if (e.data === S.ENDED && previewRef.current) {
-                guardBezel();
                 e.target.seekTo(0, true);
                 e.target.playVideo();
                 return;
               }
               setState(e.data);
-              if (e.data === S.PLAYING || e.data === S.PAUSED) guardBezel();
-              if (e.data === S.PLAYING) {
+              if (e.data === S.PLAYING && !startedRef.current) {
                 startedRef.current = true;
-                setStarted(true);
+                // Al arrancar, YouTube muestra unos segundos su propio botón de pausa y el título.
+                // En la vista previa la imagen inicial los tapa hasta que YouTube los esconde.
+                if (previewRef.current) revealTimer.current = setTimeout(() => setStarted(true), 3500);
+                else setStarted(true);
               }
               // En vista previa nunca se queda en pausa (YouTube a veces la pausa sola, p. ej. al salir de pantalla).
               if (e.data === S.PAUSED && previewRef.current && startedRef.current && resumes.current < 5) {
@@ -329,6 +323,10 @@ export function YouTubePlayer({
     setTime(start);
     setMuted(false);
     setPreview(false);
+    if (startedRef.current) {
+      clearTimeout(revealTimer.current);
+      setStarted(true);
+    }
     poke();
   };
 
@@ -415,8 +413,6 @@ export function YouTubePlayer({
           <div aria-hidden className="ytp-veil" />
         )}
 
-        {/* Tapa el ícono central de YouTube mientras aparece y se desvanece. */}
-        {!failed && <div aria-hidden className="ytp-bezel-guard" style={{ opacity: bezel ? 1 : 0, transition: bezel ? 'none' : 'opacity .35s ease' }} />}
 
         {failed && (
           <p style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, padding: 20, textAlign: 'center' }}>
