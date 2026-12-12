@@ -89,7 +89,10 @@ export function YouTubePlayer({
   videoId: string;
   start?: number;
   radius?: number;
-  /** Empieza solo y en silencio (los navegadores lo permiten sin tocar), con botón "Activar sonido". */
+  /**
+   * Modo vista previa (como Skool): el video se reproduce solo, en silencio y en bucle,
+   * con un botón "Play" encima. Al tocarlo vuelve al inicio, con sonido y con los controles.
+   */
   autoMuted?: boolean;
   /** Imagen que se ve mientras el video carga. */
   poster?: ReactNode;
@@ -105,6 +108,9 @@ export function YouTubePlayer({
   const [dur, setDur] = useState(0);
   const [muted, setMuted] = useState(autoMuted);
   const [started, setStarted] = useState(false);
+  const [preview, setPreview] = useState(autoMuted);
+  const previewRef = useRef(autoMuted);
+  previewRef.current = preview;
   const [showUi, setShowUi] = useState(true);
   const [fs, setFs] = useState(false); // pantalla completa real
   const [pseudoFs, setPseudoFs] = useState(false); // iPhone: ocupa la pantalla con CSS
@@ -158,6 +164,12 @@ export function YouTubePlayer({
               }, 1200);
             },
             onStateChange: (e) => {
+              // En vista previa el video se repite en bucle.
+              if (e.data === S.ENDED && previewRef.current) {
+                e.target.seekTo(0, true);
+                e.target.playVideo();
+                return;
+              }
               setState(e.data);
               if (e.data === S.PLAYING) setStarted(true);
               setDur(e.target.getDuration());
@@ -265,6 +277,20 @@ export function YouTubePlayer({
     poke();
   };
 
+  /** Botón "Play" de la vista previa: desde el principio, con sonido y controles. */
+  const playForReal = () => {
+    const p = player.current;
+    if (!p) return;
+    p.seekTo(start, true);
+    p.unMute();
+    p.setVolume(100);
+    p.playVideo();
+    setTime(start);
+    setMuted(false);
+    setPreview(false);
+    poke();
+  };
+
   const unmute = () => {
     const p = player.current;
     if (!p) return;
@@ -306,7 +332,7 @@ export function YouTubePlayer({
   const shown = scrub !== null ? scrub * dur : time;
   const pct = dur ? Math.min(100, (shown / dur) * 100) : 0;
   const full = fs || pseudoFs;
-  const uiVisible = showUi || !playing || !ready;
+  const uiVisible = !preview && (showUi || !playing || !ready);
 
   return (
     <div
@@ -325,9 +351,15 @@ export function YouTubePlayer({
 
         {/* Capa que recibe los toques: evita que aparezcan los controles de YouTube. */}
         <div
-          onClick={() => (muted && playing ? unmute() : playing && !showUi ? poke() : togglePlay())}
+          onClick={() => (preview ? playForReal() : muted && playing ? unmute() : playing && !showUi ? poke() : togglePlay())}
           aria-hidden
-          style={{ position: 'absolute', inset: 0, cursor: 'pointer', background: uiVisible ? 'linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 45%)' : 'transparent', transition: 'background .25s' }}
+          style={{
+            position: 'absolute',
+            inset: 0,
+            cursor: 'pointer',
+            background: preview ? 'rgba(0,0,0,.22)' : uiVisible ? 'linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 45%)' : 'transparent',
+            transition: 'background .25s',
+          }}
         />
 
         {poster && !started && !failed && (
@@ -343,7 +375,14 @@ export function YouTubePlayer({
         )}
 
         {/* Botón central */}
-        {ready && (!playing || state === S.ENDED) && (
+        {/* Vista previa: botón "Play" mientras el video corre en silencio */}
+        {preview && ready && !failed && (
+          <button type="button" onClick={playForReal} className="ytp-preplay" aria-label="Play: ver el video con sonido desde el principio">
+            <IconPlay size={20} /> Play
+          </button>
+        )}
+
+        {!preview && ready && (!playing || state === S.ENDED) && (
           <button type="button" onClick={togglePlay} aria-label={state === S.ENDED ? 'Ver de nuevo' : 'Reproducir'} className="ytp-big">
             {state === S.ENDED ? <IconReplay /> : <IconPlay size={26} />}
           </button>
@@ -351,7 +390,7 @@ export function YouTubePlayer({
         {(!ready || state === S.BUFFERING) && !failed && <span className="spin ytp-spin" aria-label="Cargando" />}
 
         {/* Activar sonido si el navegador empezó en silencio */}
-        {ready && muted && (
+        {!preview && ready && muted && (
           <button type="button" onClick={unmute} className="ytp-unmute">
             <IconMuted /> Activar sonido
           </button>
