@@ -25,7 +25,7 @@ import {
   type ResourceInput,
   type ResourceRef,
   type ToggleKey,
-  videoThumbUrl,
+  youtubeInfo,
 } from '@/lib/resource';
 
 type SectionKey = 'info' | 'video' | 'learn' | 'checklist' | 'modules' | 'whatsapp';
@@ -346,18 +346,22 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
           <p style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '.07em', color: '#5C5C64', padding: '10px 4px 0' }}>CONTENIDO DE LA GUÍA · ACTIVA SOLO LO QUE NECESITES</p>
 
           {/* ——— Video ——— */}
-          <Section icon={<I.video size={20} />} title="Video" subtitle="Imagen del video con enlace a YouTube, Loom o Vimeo." enabled={t.video} onToggleEnabled={() => toggle('video')} {...sec('video')}>
+          <Section icon={<I.video size={20} />} title="Video" subtitle="Video de YouTube, o imagen con enlace a Loom o Vimeo." enabled={t.video} onToggleEnabled={() => toggle('video')} {...sec('video')}>
             <div>
               <Label htmlFor="f-vUrl">Enlace del video</Label>
               <input id="f-vUrl" className={r.videoUrl && !safeHref(r.videoUrl) ? 'inp err' : 'inp'} value={r.videoUrl} onChange={onStr('videoUrl')} placeholder="Pega el enlace de YouTube, Loom o Vimeo" inputMode="url" />
               {r.videoUrl && !safeHref(r.videoUrl) && <Hint error>Este enlace no es válido.</Hint>}
             </div>
+            {youtubeInfo(r.videoUrl) ? (
+              <Hint>Con un enlace de YouTube se muestra el video directamente: empieza solo, en silencio, con el botón de reproducir encima. No necesita imagen.</Hint>
+            ) : (
+            <>
             <div>
               <Label>Imagen del video</Label>
               <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ position: 'relative', width: 220, aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', flex: 'none' }}>
-                  {r.videoThumb || videoThumbUrl(r.videoUrl) ? (
-                    <img src={r.videoThumb || videoThumbUrl(r.videoUrl)!} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  {r.videoThumb ? (
+                    <img src={r.videoThumb} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
                   ) : (
                     <DefaultThumb />
                   )}
@@ -377,13 +381,13 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                       </button>
                     )}
                   </div>
-                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>
-                    {!r.videoThumb && videoThumbUrl(r.videoUrl) ? 'Si no subes una, se usa la miniatura del video de YouTube.' : 'JPG o PNG · 1280 × 720 px recomendado'}
-                  </p>
+                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · 1280 × 720 px recomendado</p>
                 </div>
               </div>
             </div>
             <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.playBtn} label="Mostrar botón de reproducir" onToggle={() => toggle('playBtn')} />
+            </>
+            )}
           </Section>
 
           {/* ——— Lo que aprenderás ——— */}

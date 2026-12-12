@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { PublicGuide } from '@/components/guide/PublicGuide';
 import { repo } from '@/lib/repo';
-import { RESERVED_SLUGS, cleanSlug, plainTitle, videoThumbUrl } from '@/lib/resource';
+import { RESERVED_SLUGS, cleanSlug, plainTitle} from '@/lib/resource';
 import { siteUrl } from '@/lib/env';
 
 // ISR: la página se cachea y se regenera al guardar (revalidatePath) o cada 5 minutos.
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!r) return { title: 'Recurso no encontrado' };
   const title = plainTitle(r.title);
   const description = r.description || undefined;
-  const image = r.videoThumb || videoThumbUrl(r.videoUrl) || `${siteUrl()}/brand/imagen-cierre.png`;
+  const image = r.videoThumb ?? `${siteUrl()}/brand/imagen-cierre.png`;
   return {
     title,
     description,

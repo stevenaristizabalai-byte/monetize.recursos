@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin, signOut } from '@/lib/auth';
 import { DuplicateError, MAX_IMAGE_BYTES, ALLOWED_IMAGE_TYPES, repo, resourceImages } from '@/lib/repo';
-import { RESERVED_SLUGS, plainTitle, type Resource } from '@/lib/resource';
+import { RESERVED_SLUGS, plainTitle, youtubeInfo, type Resource } from '@/lib/resource';
 import { resourceInputSchema } from '@/lib/schema';
 
 export type SaveResult =
@@ -23,7 +23,8 @@ export async function saveResource(id: string | null, payload: unknown): Promise
     if (field === 'keyword' || field === 'slug') return { ok: false, field, message: SAVE_BLOCKED };
     return { ok: false, message: 'Hay datos no válidos en el formulario. Revisa los campos e inténtalo de nuevo.' };
   }
-  const input = parsed.data;
+  // Video o imagen, no ambos: con YouTube se muestra el video y la imagen sobra (se borra de Storage).
+  const input = youtubeInfo(parsed.data.videoUrl) ? { ...parsed.data, videoThumb: null } : parsed.data;
   if (RESERVED_SLUGS.has(input.slug)) return { ok: false, field: 'slug', message: SAVE_BLOCKED };
 
   // Comprobación previa con mensaje claro; la restricción UNIQUE de la base de datos es la garantía final.

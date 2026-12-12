@@ -191,12 +191,6 @@ function seconds(v: string | null): number {
 }
 
 /** ID y segundo de inicio de un enlace de YouTube (watch, youtu.be, shorts, live, embed), o null. */
-/** Imagen por defecto del video cuando no se sube una: la miniatura de YouTube (hqdefault siempre existe). */
-export function videoThumbUrl(url: string | null | undefined): string | null {
-  const yt = youtubeInfo(url);
-  return yt ? `https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg` : null;
-}
-
 export function youtubeInfo(url: string | null | undefined): { id: string; start: number } | null {
   const href = safeHref(url);
   if (!href) return null;
