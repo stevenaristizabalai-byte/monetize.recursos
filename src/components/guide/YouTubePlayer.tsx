@@ -378,13 +378,13 @@ export function YouTubePlayer({
         {/* Vista previa: botón "Play" mientras el video corre en silencio */}
         {preview && ready && !failed && (
           <button type="button" onClick={playForReal} className="ytp-preplay" aria-label="Reproducir el video con sonido desde el principio">
-            <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z" fill="#fff" /></svg>
+            <IconPlay size={28} />
           </button>
         )}
 
         {!preview && ready && (!playing || state === S.ENDED) && (
           <button type="button" onClick={togglePlay} aria-label={state === S.ENDED ? 'Ver de nuevo' : 'Reproducir'} className="ytp-big">
-            {state === S.ENDED ? <IconReplay /> : <IconPlay size={26} />}
+            {state === S.ENDED ? <IconReplay /> : <IconPlay size={28} />}
           </button>
         )}
         {(!ready || state === S.BUFFERING) && !failed && <span className="spin ytp-spin" aria-label="Cargando" />}
