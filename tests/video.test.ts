@@ -25,3 +25,11 @@ describe('videoEmbedUrl', () => {
     expect(videoEmbedUrl('')).toBeNull();
   });
 });
+
+import { youtubeInfo } from '../src/lib/resource';
+describe('youtubeInfo', () => {
+  it('extrae id e inicio', () => {
+    expect(youtubeInfo('https://youtu.be/dQw4w9WgXcQ?t=90')).toEqual({ id: 'dQw4w9WgXcQ', start: 90 });
+    expect(youtubeInfo('https://vimeo.com/123')).toBeNull();
+  });
+});

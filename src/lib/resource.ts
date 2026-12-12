@@ -190,30 +190,37 @@ function seconds(v: string | null): number {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
 }
 
+/** ID y segundo de inicio de un enlace de YouTube (watch, youtu.be, shorts, live, embed), o null. */
+export function youtubeInfo(url: string | null | undefined): { id: string; start: number } | null {
+  const href = safeHref(url);
+  if (!href) return null;
+  const u = new URL(href);
+  const host = u.hostname.replace(/^(www\.|m\.)/, '');
+  if (!['youtu.be', 'youtube.com', 'youtube-nocookie.com', 'music.youtube.com'].includes(host)) return null;
+  const parts = u.pathname.split('/').filter(Boolean);
+  const ok = (v: string | null | undefined) => (v && /^[A-Za-z0-9_-]{6,20}$/.test(v) ? v : null);
+  const id =
+    host === 'youtu.be'
+      ? ok(parts[0])
+      : ok(u.searchParams.get('v')) ?? (['shorts', 'embed', 'live', 'v'].includes(parts[0]) ? ok(parts[1]) : null);
+  return id ? { id, start: seconds(u.searchParams.get('t') ?? u.searchParams.get('start')) } : null;
+}
+
 /**
  * Enlace para reproducir el video dentro de la guía (iframe), o null si la plataforma
- * no se puede insertar. Admite YouTube (watch, youtu.be, shorts, live, embed), Vimeo
- * (incluidos los privados con hash) y Loom. Empieza a reproducirse al abrirse.
+ * no se puede insertar. Admite YouTube, Vimeo (incluidos los privados con hash) y Loom.
+ * Empieza a reproducirse al abrirse.
  */
 export function videoEmbedUrl(url: string | null | undefined): string | null {
   const href = safeHref(url);
   if (!href) return null;
+  const yt = youtubeInfo(href);
+  if (yt) return `https://www.youtube-nocookie.com/embed/${yt.id}?autoplay=1&playsinline=1&rel=0&modestbranding=1${yt.start ? `&start=${yt.start}` : ''}`;
   const u = new URL(href);
   const host = u.hostname.replace(/^(www\.|m\.)/, '');
   const parts = u.pathname.split('/').filter(Boolean);
   const id = (v: string | undefined, re: RegExp) => (v && re.test(v) ? v : null);
 
-  if (host === 'youtu.be' || host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
-    const yt = /^[A-Za-z0-9_-]{6,20}$/;
-    const vid =
-      host === 'youtu.be'
-        ? id(parts[0], yt)
-        : id(u.searchParams.get('v') ?? undefined, yt) ??
-          (['shorts', 'embed', 'live', 'v'].includes(parts[0]) ? id(parts[1], yt) : null);
-    if (!vid) return null;
-    const start = seconds(u.searchParams.get('t') ?? u.searchParams.get('start'));
-    return `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&playsinline=1&rel=0&modestbranding=1${start ? `&start=${start}` : ''}`;
-  }
   if (host === 'vimeo.com' || host === 'player.vimeo.com') {
     const nums = parts.filter((p) => /^\d+$/.test(p));
     const vid = nums[0];

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { I } from '../icons';
 import { DefaultThumb, PlayBadge } from './Thumb';
 import { copyText } from '@/lib/clipboard';
-import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, type ResourceInput } from '@/lib/resource';
+import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput } from '@/lib/resource';
+import { YouTubePlayer } from './YouTubePlayer';
 
 /* ───────────────────────── Progreso del visitante ───────────────────────── */
 
@@ -204,6 +205,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
   // Si la plataforma lo permite, el video se reproduce dentro de la guía sin salir de ella.
   const vEmbed = videoEmbedUrl(r.videoUrl);
   const ctaEmbed = videoEmbedUrl(r.ctaVideoUrl);
+  // YouTube usa un reproductor con controles propios; Vimeo y Loom, el suyo.
+  const vYt = youtubeInfo(r.videoUrl);
+  const ctaYt = youtubeInfo(r.ctaVideoUrl);
   const [playing, setPlaying] = useState<'main' | 'cta' | null>(null);
   useEffect(() => setPlaying(null), [vEmbed, ctaEmbed]);
   const waHref = safeHref(r.waUrl);
@@ -234,9 +238,13 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
       {t.video && (
         <div style={{ padding: '14px 14px 0' }}>
           {vEmbed && playing === 'main' ? (
-            <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
-              <VideoFrame src={vEmbed} />
-            </div>
+            vYt ? (
+              <YouTubePlayer videoId={vYt.id} start={vYt.start} />
+            ) : (
+              <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
+                <VideoFrame src={vEmbed} />
+              </div>
+            )
           ) : (
             (() => {
               const box: CSSProperties = { position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden' };
@@ -572,7 +580,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
           <div className="gb-ctacard" style={{ background: '#F4F4F4', borderRadius: 20, overflow: 'hidden' }}>
             {ctaEmbed && playing === 'cta' ? (
               <div className="gb-ctavid" style={{ position: 'relative', aspectRatio: '16 / 9', background: '#000' }}>
-                <VideoFrame src={ctaEmbed} />
+                {ctaYt ? <YouTubePlayer videoId={ctaYt.id} start={ctaYt.start} radius={0} /> : <VideoFrame src={ctaEmbed} />}
               </div>
             ) : ctaMode !== 'none' && (
               <div style={{ position: 'relative' }}>
