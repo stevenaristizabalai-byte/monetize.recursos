@@ -182,6 +182,53 @@ export function videoPlatform(url: string | null | undefined): VideoPlatform {
   return null;
 }
 
+/** Convierte "1m30s", "90s" o "90" en segundos (parámetro t= de YouTube). */
+function seconds(v: string | null): number {
+  if (!v) return 0;
+  if (/^\d+$/.test(v)) return Number(v);
+  const m = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0) : 0;
+}
+
+/**
+ * Enlace para reproducir el video dentro de la guía (iframe), o null si la plataforma
+ * no se puede insertar. Admite YouTube (watch, youtu.be, shorts, live, embed), Vimeo
+ * (incluidos los privados con hash) y Loom. Empieza a reproducirse al abrirse.
+ */
+export function videoEmbedUrl(url: string | null | undefined): string | null {
+  const href = safeHref(url);
+  if (!href) return null;
+  const u = new URL(href);
+  const host = u.hostname.replace(/^(www\.|m\.)/, '');
+  const parts = u.pathname.split('/').filter(Boolean);
+  const id = (v: string | undefined, re: RegExp) => (v && re.test(v) ? v : null);
+
+  if (host === 'youtu.be' || host === 'youtube.com' || host === 'youtube-nocookie.com' || host === 'music.youtube.com') {
+    const yt = /^[A-Za-z0-9_-]{6,20}$/;
+    const vid =
+      host === 'youtu.be'
+        ? id(parts[0], yt)
+        : id(u.searchParams.get('v') ?? undefined, yt) ??
+          (['shorts', 'embed', 'live', 'v'].includes(parts[0]) ? id(parts[1], yt) : null);
+    if (!vid) return null;
+    const start = seconds(u.searchParams.get('t') ?? u.searchParams.get('start'));
+    return `https://www.youtube-nocookie.com/embed/${vid}?autoplay=1&playsinline=1&rel=0&modestbranding=1${start ? `&start=${start}` : ''}`;
+  }
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const nums = parts.filter((p) => /^\d+$/.test(p));
+    const vid = nums[0];
+    if (!vid) return null;
+    const after = parts[parts.indexOf(vid) + 1];
+    const hash = u.searchParams.get('h') ?? (after && /^[a-f0-9]{6,}$/i.test(after) ? after : null);
+    return `https://player.vimeo.com/video/${vid}?autoplay=1&playsinline=1${hash ? `&h=${hash}` : ''}`;
+  }
+  if (host === 'loom.com') {
+    const vid = ['share', 'embed'].includes(parts[0]) ? id(parts[1], /^[A-Za-z0-9]{10,64}$/) : null;
+    return vid ? `https://www.loom.com/embed/${vid}?autoplay=1` : null;
+  }
+  return null;
+}
+
 export const PLATFORM_NAME: Record<Exclude<VideoPlatform, null>, string> = {
   youtube: 'YouTube',
   loom: 'Loom',

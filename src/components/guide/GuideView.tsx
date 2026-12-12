@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { I } from '../icons';
 import { DefaultThumb, PlayBadge } from './Thumb';
 import { copyText } from '@/lib/clipboard';
-import { PLATFORM_NAME, safeHref, videoPlatform, type ResourceInput } from '@/lib/resource';
+import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, type ResourceInput } from '@/lib/resource';
 
 /* ───────────────────────── Progreso del visitante ───────────────────────── */
 
@@ -155,6 +155,22 @@ function MaybeLink({ href, label, style, children }: { href?: string; label: str
   );
 }
 
+/** Reproductor insertado (YouTube, Vimeo o Loom) que ocupa todo su contenedor. */
+function VideoFrame({ src }: { src: string }) {
+  return (
+    <iframe
+      src={src}
+      title="Video"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write"
+      allowFullScreen
+      referrerPolicy="strict-origin-when-cross-origin"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, display: 'block', background: '#000' }}
+    />
+  );
+}
+
+const playBtnReset: CSSProperties = { border: 0, padding: 0, margin: 0, width: '100%', background: 'transparent', cursor: 'pointer', font: 'inherit', textAlign: 'inherit' };
+
 type BodyProps = {
   r: ResourceInput;
   progress: ReturnType<typeof useGuideProgress>;
@@ -185,6 +201,11 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
   const plat = videoPlatform(r.videoUrl);
   const vHref = safeHref(r.videoUrl);
   const ctaVidHref = safeHref(r.ctaVideoUrl);
+  // Si la plataforma lo permite, el video se reproduce dentro de la guía sin salir de ella.
+  const vEmbed = videoEmbedUrl(r.videoUrl);
+  const ctaEmbed = videoEmbedUrl(r.ctaVideoUrl);
+  const [playing, setPlaying] = useState<'main' | 'cta' | null>(null);
+  useEffect(() => setPlaying(null), [vEmbed, ctaEmbed]);
   const waHref = safeHref(r.waUrl);
   const comHref = safeHref(r.communityUrl);
 
@@ -212,23 +233,39 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
       <div className="gb-m1">
       {t.video && (
         <div style={{ padding: '14px 14px 0' }}>
-          <MaybeLink
-            href={vHref}
-            label="Ver el video"
-            style={{ position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden' }}
-          >
-            {r.videoThumb ? (
-              <img src={r.videoThumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              <DefaultThumb />
-            )}
-            {t.playBtn && (
-              <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
-                <PlayBadge />
-              </span>
-            )}
-          </MaybeLink>
-          {plat && (
+          {vEmbed && playing === 'main' ? (
+            <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
+              <VideoFrame src={vEmbed} />
+            </div>
+          ) : (
+            (() => {
+              const box: CSSProperties = { position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden' };
+              const inner = (
+                <>
+                  {r.videoThumb ? (
+                    <img src={r.videoThumb} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <DefaultThumb />
+                  )}
+                  {t.playBtn && (
+                    <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+                      <PlayBadge />
+                    </span>
+                  )}
+                </>
+              );
+              return vEmbed ? (
+                <button type="button" onClick={() => setPlaying('main')} aria-label="Reproducir el video" className="vplay" style={{ ...playBtnReset, ...box }}>
+                  {inner}
+                </button>
+              ) : (
+                <MaybeLink href={vHref} label="Ver el video" style={box}>
+                  {inner}
+                </MaybeLink>
+              );
+            })()
+          )}
+          {plat && !vEmbed && (
             <p style={{ fontSize: 12.5, color: '#5C5C64', marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
               <I.external size={14} />
               Se abre en {PLATFORM_NAME[plat]}
@@ -533,14 +570,22 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
       {t.whatsapp && (
         <div style={{ padding: '22px 14px 0' }}>
           <div className="gb-ctacard" style={{ background: '#F4F4F4', borderRadius: 20, overflow: 'hidden' }}>
-            {ctaMode !== 'none' && (
+            {ctaEmbed && playing === 'cta' ? (
+              <div className="gb-ctavid" style={{ position: 'relative', aspectRatio: '16 / 9', background: '#000' }}>
+                <VideoFrame src={ctaEmbed} />
+              </div>
+            ) : ctaMode !== 'none' && (
               <div style={{ position: 'relative' }}>
                 <img
                   src={ctaMode === 'mascot' ? '/brand/mascota.png' : r.ctaImage!}
                   alt=""
                   style={{ width: '100%', height: 150, objectFit: 'cover', objectPosition: ctaMode === 'mascot' ? 'center 20%' : 'center', display: 'block' }}
                 />
-                {ctaVidHref ? (
+                {ctaEmbed ? (
+                  <button type="button" onClick={() => setPlaying('cta')} aria-label="Reproducir el video" className="vplay" style={{ ...playBtnReset, position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    {t.ctaPlay && <PlayBadge size={52} icon={24} shadow />}
+                  </button>
+                ) : ctaVidHref ? (
                   <a href={ctaVidHref} target="_blank" rel="noopener noreferrer" aria-label="Ver el video" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     {t.ctaPlay && <PlayBadge size={52} icon={24} shadow />}
                   </a>

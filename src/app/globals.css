@@ -133,6 +133,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub{min-height:100%;background:#fff}
 .pub-col{max-width:480px;margin:0 auto;position:relative}
 .gb-side:empty{display:none}
+.vplay:focus-visible{outline:2px solid #0B0B0C;outline-offset:3px}
 /* Página pública en laptop y escritorio: dos columnas, misma estética que en el celular. */
 @media (min-width:1024px){
 .pub{background:#FAFAFB}
@@ -153,7 +154,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub .gb-m1>*,.pub .gb-m2>*,.pub .gb-side>*{padding-left:0!important;padding-right:0!important}
 .pub .gb-m1>:first-child,.pub .gb-side>:first-child{padding-top:0!important}
 .pub .gb-m1>p{font-size:16.5px!important;line-height:1.6!important;padding-top:22px!important}
-.pub .gb-m1>div:first-child>a,.pub .gb-m1>div:first-child>div{border-radius:22px!important;box-shadow:0 24px 60px rgba(11,11,12,.10)}
+.pub .gb-m1>div:first-child>a,.pub .gb-m1>div:first-child>div,.pub .gb-m1>div:first-child>button{border-radius:22px!important;box-shadow:0 24px 60px rgba(11,11,12,.10)}
 .pub .gb-side>div>div{background:#FFFFFF;box-shadow:0 10px 30px rgba(11,11,12,.04)}
 .pub .gb-m2>div:first-child{padding-top:40px!important;gap:12px!important}
 .pub .gb-m2 h2{font-size:22px!important}
@@ -161,6 +162,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub .gb-m2>div{padding-top:28px!important}
 .pub .gb-ctacard{border:1px solid #ECECEF;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
 .pub .gb-ctacard>:only-child{grid-column:1/-1}
+.pub .gb-ctacard>.gb-ctavid{align-self:center}
 .pub .gb-ctacard>div:first-child:not(:only-child) img{height:100%!important;min-height:280px}
 .pub .gb-ctacard>div:last-child{border-top:0!important;padding:32px 30px 28px!important;justify-content:center}
 .pub .gb-ctacard>div:last-child>p:first-child{font-size:28px!important}
