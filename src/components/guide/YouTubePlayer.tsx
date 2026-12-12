@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 
 /*
  * Reproductor de YouTube con controles propios (estilo Monetize).
@@ -79,7 +79,21 @@ const fmt = (t: number) => {
 type FsDoc = Document & { webkitFullscreenElement?: Element; webkitExitFullscreen?: () => void };
 type FsEl = HTMLElement & { webkitRequestFullscreen?: () => void };
 
-export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: string; start?: number; radius?: number }) {
+export function YouTubePlayer({
+  videoId,
+  start = 0,
+  radius = 16,
+  autoMuted = false,
+  poster,
+}: {
+  videoId: string;
+  start?: number;
+  radius?: number;
+  /** Empieza solo y en silencio (los navegadores lo permiten sin tocar), con botón "Activar sonido". */
+  autoMuted?: boolean;
+  /** Imagen que se ve mientras el video carga. */
+  poster?: ReactNode;
+}) {
   const wrap = useRef<HTMLDivElement>(null);
   const mount = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer | null>(null);
@@ -89,7 +103,8 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
   const [state, setState] = useState<number>(-1);
   const [time, setTime] = useState(start);
   const [dur, setDur] = useState(0);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useState(autoMuted);
+  const [started, setStarted] = useState(false);
   const [showUi, setShowUi] = useState(true);
   const [fs, setFs] = useState(false); // pantalla completa real
   const [pseudoFs, setPseudoFs] = useState(false); // iPhone: ocupa la pantalla con CSS
@@ -118,6 +133,7 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
             modestbranding: 1,
             fs: 0,
             iv_load_policy: 3,
+            mute: autoMuted ? 1 : 0,
             disablekb: 1,
             start: Math.floor(start),
             origin: window.location.origin,
@@ -127,7 +143,9 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
               if (cancelled) return;
               setReady(true);
               setDur(e.target.getDuration());
+              if (autoMuted) e.target.mute();
               e.target.playVideo();
+              if (autoMuted) return;
               // Si el navegador no deja empezar con sonido, empieza en silencio y se ofrece activarlo.
               setTimeout(() => {
                 const p = player.current;
@@ -141,6 +159,7 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
             },
             onStateChange: (e) => {
               setState(e.data);
+              if (e.data === S.PLAYING) setStarted(true);
               setDur(e.target.getDuration());
               setMuted(e.target.isMuted());
             },
@@ -156,6 +175,8 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
       player.current = null;
       if (mount.current) mount.current.innerHTML = '';
     };
+    // autoMuted solo se lee al crear el reproductor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoId, start]);
 
   // Tiempo actual mientras se reproduce.
@@ -304,10 +325,16 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
 
         {/* Capa que recibe los toques: evita que aparezcan los controles de YouTube. */}
         <div
-          onClick={() => (playing && !showUi ? poke() : togglePlay())}
+          onClick={() => (muted && playing ? unmute() : playing && !showUi ? poke() : togglePlay())}
           aria-hidden
           style={{ position: 'absolute', inset: 0, cursor: 'pointer', background: uiVisible ? 'linear-gradient(to top, rgba(0,0,0,.55), rgba(0,0,0,0) 45%)' : 'transparent', transition: 'background .25s' }}
         />
+
+        {poster && !started && !failed && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}>
+            {poster}
+          </div>
+        )}
 
         {failed && (
           <p style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 14, padding: 20, textAlign: 'center' }}>
@@ -326,7 +353,7 @@ export function YouTubePlayer({ videoId, start = 0, radius = 16 }: { videoId: st
         {/* Activar sonido si el navegador empezó en silencio */}
         {ready && muted && (
           <button type="button" onClick={unmute} className="ytp-unmute">
-            <IconMuted /> Toca para activar el sonido
+            <IconMuted /> Activar sonido
           </button>
         )}
 

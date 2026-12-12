@@ -237,14 +237,18 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
       <div className="gb-m1">
       {t.video && (
         <div style={{ padding: '14px 14px 0' }}>
-          {vEmbed && playing === 'main' ? (
-            vYt ? (
-              <YouTubePlayer videoId={vYt.id} start={vYt.start} />
-            ) : (
-              <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
-                <VideoFrame src={vEmbed} />
-              </div>
-            )
+          {vYt ? (
+            // YouTube: empieza solo y en silencio, con el botón "Activar sonido".
+            <YouTubePlayer
+              videoId={vYt.id}
+              start={vYt.start}
+              autoMuted
+              poster={r.videoThumb ? <img src={r.videoThumb} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <DefaultThumb />}
+            />
+          ) : vEmbed && playing === 'main' ? (
+            <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden', background: '#000' }}>
+              <VideoFrame src={vEmbed} />
+            </div>
           ) : (
             (() => {
               const box: CSSProperties = { position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 16, overflow: 'hidden' };
