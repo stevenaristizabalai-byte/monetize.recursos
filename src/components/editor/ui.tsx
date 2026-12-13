@@ -98,12 +98,12 @@ function DragHandle({ label, dragging, ...events }: SectionHandle) {
 /** Tarjeta colapsable del formulario. */
 export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, onToggleEnabled, switchLabel, children, id, handle }: SectionProps) {
   const hasSwitch = enabled !== undefined && !!onToggleEnabled;
-  // Con el interruptor apagado la flecha queda desactivada y la sección cerrada.
+  // Con el interruptor apagado no se ve la flecha y la sección queda cerrada.
   const locked = hasSwitch && !enabled;
   const isOpen = open && !locked;
   const showBody = isOpen;
   const chevron = (
-    <span style={{ color: '#5C5C64', opacity: locked ? 0.3 : 1, transition: 'opacity .15s' }}>
+    <span aria-hidden={locked} style={{ color: '#5C5C64', visibility: locked ? 'hidden' : 'visible' }}>
       {isOpen ? <I.chevUp size={20} /> : <I.chevDown size={20} />}
     </span>
   );
@@ -152,12 +152,6 @@ export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, on
         <div className="fade" style={{ padding: '18px 22px 22px', borderTop: '1px solid #F2F2F4', display: 'flex', flexDirection: 'column', gap: 16 }}>
           {children}
         </div>
-      )}
-      {hasSwitch && !enabled && (
-        <p style={{ padding: '12px 22px', background: '#FAFAFB', borderTop: '1px solid #F2F2F4', fontSize: 13.5, color: '#4F4F57', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <I.eyeOff size={17} />
-          No aparecerá en la guía.
-        </p>
       )}
     </section>
   );
