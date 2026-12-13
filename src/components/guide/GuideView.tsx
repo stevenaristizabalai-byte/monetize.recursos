@@ -599,7 +599,12 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
                         Completado
                       </button>
                     ) : (
-                      <button type="button" className="btn btn-p" style={{ height: 48, fontSize: 14.5, width: '100%' }} onClick={() => progress.toggleDone(m.id)}>
+                      <button type="button" className="btn btn-p" style={{ height: 48, fontSize: 14.5, width: '100%' }}
+                        onClick={() => {
+                          progress.toggleDone(m.id);
+                          setOpenMod(null);
+                        }}
+                      >
                         <I.check size={18} />
                         Marcar como completado
                       </button>
