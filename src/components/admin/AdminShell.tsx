@@ -59,11 +59,11 @@ export function AdminShell({ admin, children }: { admin: Admin; children: ReactN
     navigate(href);
   };
 
-  const navLink = (href: string, key: 'new' | 'res', label: string, icon: ReactNode) => (
+  const navLink = (href: string, key: 'new' | 'res', label: string, icon: ReactNode, extra = '') => (
     <Link
       href={href}
       onClick={go(href)}
-      className={view === key ? 'nv on' : 'nv'}
+      className={(view === key ? 'nv on' : 'nv') + extra}
       aria-current={view === key ? 'page' : undefined}
       aria-label={label}
       title={label}
@@ -97,7 +97,7 @@ export function AdminShell({ admin, children }: { admin: Admin; children: ReactN
             <img src="/brand/logo-simbolo.png" alt="" style={{ height: 18, width: 'auto', display: 'block' }} />
           </Link>
           <nav aria-label="Administrador" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {navLink('/admin/nuevo', 'new', 'Crear recurso', <I.plus size={20} />)}
+            {navLink('/admin/nuevo', 'new', 'Crear recurso', <I.plus size={20} />, ' nv-new')}
             {navLink('/admin', 'res', 'Mis recursos', <I.folder size={20} />)}
           </nav>
           <div style={{ flex: 1 }} />
