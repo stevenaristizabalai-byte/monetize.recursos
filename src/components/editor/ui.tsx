@@ -98,8 +98,20 @@ function DragHandle({ label, dragging, ...events }: SectionHandle) {
 /** Tarjeta colapsable del formulario. */
 export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, onToggleEnabled, switchLabel, children, id, handle }: SectionProps) {
   const hasSwitch = enabled !== undefined && !!onToggleEnabled;
-  const showBody = open && (!hasSwitch || enabled);
-  const chevron = <span style={{ color: '#5C5C64' }}>{open ? <I.chevUp size={20} /> : <I.chevDown size={20} />}</span>;
+  // Con el interruptor apagado la flecha queda desactivada y la sección cerrada.
+  const locked = hasSwitch && !enabled;
+  const isOpen = open && !locked;
+  const showBody = isOpen;
+  const chevron = (
+    <span style={{ color: '#5C5C64', opacity: locked ? 0.3 : 1, transition: 'opacity .15s' }}>
+      {isOpen ? <I.chevUp size={20} /> : <I.chevDown size={20} />}
+    </span>
+  );
+  // Al encender una sección cerrada, se abre para poder llenarla.
+  const onSwitch = () => {
+    if (locked && !open) onToggleOpen();
+    onToggleEnabled?.();
+  };
   const head = (
     <>
       <span className="ibox" style={{ width: 42, height: 42 }}>
@@ -119,10 +131,17 @@ export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, on
       {hasSwitch ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: handle ? '14px 18px 14px 8px' : '14px 18px 14px 22px' }}>
           {handle && <DragHandle {...handle} />}
-          <button type="button" onClick={onToggleOpen} aria-expanded={open} style={{ ...btnStyle, flex: 1, minWidth: 0, padding: '4px 0' }}>
+          <button
+            type="button"
+            onClick={onToggleOpen}
+            disabled={locked}
+            aria-expanded={isOpen}
+            title={locked ? 'Enciende el interruptor para abrir esta sección' : undefined}
+            style={{ ...btnStyle, flex: 1, minWidth: 0, padding: '4px 0', cursor: locked ? 'default' : 'pointer' }}
+          >
             {head}
           </button>
-          <Switch on={!!enabled} label={switchLabel ?? `Incluir ${title}`} onToggle={onToggleEnabled!} />
+          <Switch on={!!enabled} label={switchLabel ?? `Incluir ${title}`} onToggle={onSwitch} />
         </div>
       ) : (
         <button type="button" onClick={onToggleOpen} aria-expanded={open} style={{ ...btnStyle, width: '100%', padding: '18px 22px' }}>
