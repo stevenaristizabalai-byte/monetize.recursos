@@ -729,7 +729,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
           <section className="card" style={{ borderRadius: 20, padding: 22, display: 'flex', flexDirection: 'column', gap: 4 }}>
             <div>
               <Label htmlFor="f-footText">Firma al final de la guía</Label>
-              <AutoTextarea single id="f-footText" value={r.footerText} onChange={onStr('footerText')} placeholder="Ej. Creado por Steven Aristizabal, Founder de Monetize" />
+              <AutoTextarea single id="f-footText" value={r.footerText} onChange={onStr('footerText')} placeholder="Ej. Monetize | Steven Aristizábal" />
               <Hint>Texto pequeño al final de la guía, debajo del logo. Déjalo vacío para ocultarlo.</Hint>
             </div>
           </section>

@@ -294,7 +294,7 @@ export function newResourceDraft(): ResourceInput {
     communityUrl: '',
     joinText: 'Unirme',
     joinUrl: '',
-    footerText: 'Creado por Steven Aristizabal, Founder de Monetize',
+    footerText: 'Monetize | Steven Aristizábal',
     toggles: { ...DEFAULT_TOGGLES },
   };
 }
