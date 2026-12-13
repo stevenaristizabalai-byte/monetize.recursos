@@ -111,7 +111,7 @@ export function GuideHeader({
         transition: `transform .35s ${EASE}, opacity .3s ease, top .35s ${EASE}, left .35s ${EASE}, right .35s ${EASE}, height .35s ${EASE}, border-radius .35s, box-shadow .35s, padding .35s`,
       }}
     >
-      <img src="/brand/logo.png" alt="Monetize" style={{ height: 17, width: 'auto', display: 'block' }} />
+      <img src="/brand/logo-recursos.png" alt="Recursos Monetize" style={{ height: 17, width: 'auto', display: 'block' }} />
       {showJoin && (
         <a
           href={joinHref ?? '#'}
