@@ -56,8 +56,9 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
 
   // Copia de seguridad en este navegador de lo que aún no se ha guardado,
   // para recuperarlo si la página se recarga o se cierra por un error.
+  // "Crear recurso" no guarda copia: siempre arranca limpio y con todo apagado.
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty || !id) return;
     const t = setTimeout(() => writeDraft(id, snap), 400);
     return () => clearTimeout(t);
   }, [dirty, id, snap]);
@@ -65,6 +66,10 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
+    if (!initialId) {
+      clearDraft(null);
+      return;
+    }
     const draft = readDraft(initialId);
     if (draft && draft !== JSON.stringify(initial)) {
       try {
