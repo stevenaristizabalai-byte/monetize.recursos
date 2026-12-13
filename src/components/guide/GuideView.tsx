@@ -178,14 +178,13 @@ const playBtnReset: CSSProperties = { border: 0, padding: 0, margin: 0, width: '
  * se reproduce ahí mismo (YouTube, Vimeo o Loom).
  * Si el enlace es de otra página, la imagen abre el enlace en otra pestaña.
  */
-function ModuleVideo({ url, thumb, playBtn }: { url: string; thumb?: string | null; playBtn: boolean }) {
+function ModuleVideo({ url, thumb, playBtn }: { url?: string; thumb?: string | null; playBtn: boolean }) {
   const href = safeHref(url);
   const embed = videoEmbedUrl(url);
   const yt = youtubeInfo(url);
   const plat = videoPlatform(url);
   const [playing, setPlaying] = useState(false);
   useEffect(() => setPlaying(false), [embed]);
-  if (!href) return null;
   const box: CSSProperties = { position: 'relative', display: 'block', aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', background: '#000' };
   if (embed && playing) {
     return yt ? (
@@ -212,7 +211,9 @@ function ModuleVideo({ url, thumb, playBtn }: { url: string; thumb?: string | nu
   );
   return (
     <div>
-      {embed ? (
+      {!href ? (
+        <div style={box}>{inner}</div>
+      ) : embed ? (
         <button type="button" onClick={() => setPlaying(true)} aria-label="Reproducir el video del módulo" className="vplay" style={{ ...playBtnReset, ...box }}>
           {inner}
         </button>
@@ -221,7 +222,7 @@ function ModuleVideo({ url, thumb, playBtn }: { url: string; thumb?: string | nu
           {inner}
         </a>
       )}
-      {!embed && (
+      {href && !embed && (
         <p style={{ fontSize: 12.5, color: '#5C5C64', marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
           <I.external size={14} />
           {plat ? `Se abre en ${PLATFORM_NAME[plat]}` : 'Se abre en otra pestaña'}
@@ -530,7 +531,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
 
                 {open && (
                   <div className="fade" style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {!!m.videoUrl?.trim() && <ModuleVideo url={m.videoUrl} thumb={m.videoThumb} playBtn={m.playBtn !== false} />}
+                    {!!(m.videoUrl?.trim() || m.videoThumb) && <ModuleVideo url={m.videoUrl} thumb={m.videoThumb} playBtn={!!m.playBtn} />}
                     {!!m.body && <p style={{ fontSize: 14, lineHeight: 1.6, color: '#3A3A40', ...pre }}>{m.body}</p>}
                     {m.prompts.map((p, pi) => (
                       <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

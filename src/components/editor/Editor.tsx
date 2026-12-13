@@ -496,8 +496,6 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                           <Hint>Se muestra dentro del módulo, arriba del contenido. Déjalo vacío si no lleva video.</Hint>
                         )}
                       </div>
-                      {!!m.videoUrl?.trim() && (
-                        <>
                           <div>
                             <Label optional>Imagen del video</Label>
                             <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -509,7 +507,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                                 ) : (
                                   <DefaultThumb />
                                 )}
-                                {m.playBtn !== false && (
+                                {!!m.playBtn && (
                                   <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
                                     <PlayBadge size={44} icon={20} />
                                   </span>
@@ -532,12 +530,10 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                           <ToggleRow
                             title="Botón de reproducir"
                             text="Círculo translúcido encima de la imagen."
-                            on={m.playBtn !== false}
+                            on={!!m.playBtn}
                             label={`Mostrar botón de reproducir en el video del módulo ${i + 1}`}
-                            onToggle={() => patchModule(m.id, { playBtn: m.playBtn === false })}
+                            onToggle={() => patchModule(m.id, { playBtn: !m.playBtn })}
                           />
-                        </>
-                      )}
                       <div>
                         <Label htmlFor={`mb-${m.id}`}>Contenido de la lección</Label>
                         <textarea id={`mb-${m.id}`} className="inp pbox" rows={4} value={m.body} onChange={(e) => patchModule(m.id, { body: e.target.value })} placeholder="Explica el paso, da instrucciones o agrega enlaces" style={{ height: 112 }} />

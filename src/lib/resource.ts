@@ -18,7 +18,7 @@ export type Module = {
   videoUrl?: string;
   /** Imagen propia del video del módulo (opcional). */
   videoThumb?: string | null;
-  /** Botón de reproducir encima de la imagen. Ausente (módulos anteriores): se muestra. */
+  /** Botón de reproducir encima de la imagen. Ausente: apagado. */
   playBtn?: boolean;
 };
 
