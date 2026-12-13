@@ -798,7 +798,9 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
 const NETWORK_ERROR = 'No pudimos conectar con el servidor. Revisa tu internet e inténtalo de nuevo; tus cambios siguen aquí.';
 
 /* ——— Borrador local (localStorage) ——— */
-const draftKey = (id: string | null) => `mr:draft:${id ?? 'new'}`;
+// La guía nueva usa una clave con versión: los borradores guardados antes de
+// que los interruptores empezaran apagados se ignoran.
+const draftKey = (id: string | null) => (id ? `mr:draft:${id}` : 'mr:draft:new:v2');
 function writeDraft(id: string | null, json: string) {
   try {
     localStorage.setItem(draftKey(id), json);
