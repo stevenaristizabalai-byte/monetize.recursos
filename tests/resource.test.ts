@@ -123,3 +123,18 @@ describe('video por módulo', () => {
     expect(out.modules[0].videoUrl).toBe('');
   });
 });
+
+describe('imagen y botón del video por módulo', () => {
+  const base = { ...newResourceDraft(), keyword: 'X', slug: 'x' };
+  it('los módulos nuevos empiezan sin imagen y con el botón apagado', () => {
+    const m = newResourceDraft().modules[0];
+    expect(m.videoThumb).toBeNull();
+    expect(m.playBtn).toBe(false);
+  });
+  it('guarda imagen y botón, y rechaza imágenes con enlace no válido', () => {
+    const m = { id: 'm1', title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: 'https://vimeo.com/1', videoThumb: 'https://x.supabase.co/images/a.png', playBtn: true };
+    const out = resourceInputSchema.parse({ ...base, modules: [m] });
+    expect(out.modules[0]).toMatchObject({ videoThumb: 'https://x.supabase.co/images/a.png', playBtn: true });
+    expect(() => resourceInputSchema.parse({ ...base, modules: [{ ...m, videoThumb: 'javascript:alert(1)' }] })).toThrow();
+  });
+});

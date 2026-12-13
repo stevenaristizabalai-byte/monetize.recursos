@@ -12,6 +12,7 @@ import { copyText } from '@/lib/clipboard';
 import {
   checkUniqueness,
   cleanSlug,
+  newModule,
   normalizeKeyword,
   normalizeSlugInput,
   plainTitle,
@@ -488,6 +489,48 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                           <Hint>Se muestra dentro del módulo, arriba del contenido. Déjalo vacío si no lleva video.</Hint>
                         )}
                       </div>
+                      {!!m.videoUrl?.trim() && (
+                        <>
+                          <div>
+                            <Label optional>Imagen del video</Label>
+                            <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <div style={{ position: 'relative', width: 200, aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', flex: 'none' }}>
+                                {m.videoThumb ? (
+                                  <img src={m.videoThumb} alt="Imagen del video del módulo" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : youtubeInfo(m.videoUrl) ? (
+                                  <img src={`https://i.ytimg.com/vi/${youtubeInfo(m.videoUrl)!.id}/hqdefault.jpg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                                ) : (
+                                  <DefaultThumb />
+                                )}
+                                {m.playBtn !== false && (
+                                  <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+                                    <PlayBadge size={44} icon={20} />
+                                  </span>
+                                )}
+                              </div>
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <p style={{ fontSize: 13.5, color: '#4F4F57', lineHeight: 1.5 }}>Al tocarla, se abre el video.</p>
+                                <div style={{ display: 'flex', gap: 8 }}>
+                                  <ImageUpload label="Subir imagen" onUploaded={(u) => patchModule(m.id, { videoThumb: u })} onError={(msg) => showToast(msg, true)} />
+                                  {m.videoThumb && (
+                                    <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => patchModule(m.id, { videoThumb: null })}>
+                                      Quitar
+                                    </button>
+                                  )}
+                                </div>
+                                <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · 1280 × 720 px recomendado</p>
+                              </div>
+                            </div>
+                          </div>
+                          <ToggleRow
+                            title="Botón de reproducir"
+                            text="Círculo translúcido encima de la imagen."
+                            on={m.playBtn !== false}
+                            label={`Mostrar botón de reproducir en el video del módulo ${i + 1}`}
+                            onToggle={() => patchModule(m.id, { playBtn: m.playBtn === false })}
+                          />
+                        </>
+                      )}
                       <div>
                         <Label htmlFor={`mb-${m.id}`}>Contenido de la lección</Label>
                         <textarea id={`mb-${m.id}`} className="inp pbox" rows={4} value={m.body} onChange={(e) => patchModule(m.id, { body: e.target.value })} placeholder="Explica el paso, da instrucciones o agrega enlaces" style={{ height: 112 }} />
@@ -546,9 +589,9 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
             })}
             <AddButton
               onClick={() => {
-                const nid = uid('m');
-                editModules((ms) => [...ms, { id: nid, title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: '' }]);
-                setEditMod(nid);
+                const nm = newModule();
+                editModules((ms) => [...ms, nm]);
+                setEditMod(nm.id);
               }}
             >
               Agregar módulo

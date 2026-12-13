@@ -32,8 +32,12 @@ export interface ResourceRepo {
 export const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
 
 /** URLs de imágenes subidas que usa un recurso. */
-export function resourceImages(r: { videoThumb: string | null; ctaImage: string | null }): string[] {
-  return [r.videoThumb, r.ctaImage].filter((u): u is string => !!u);
+export function resourceImages(r: {
+  videoThumb: string | null;
+  ctaImage: string | null;
+  modules?: { videoThumb?: string | null }[];
+}): string[] {
+  return [r.videoThumb, r.ctaImage, ...(r.modules ?? []).map((m) => m.videoThumb)].filter((u): u is string => !!u);
 }
 
 export const ALLOWED_IMAGE_TYPES: Record<string, string> = {

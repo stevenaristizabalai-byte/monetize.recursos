@@ -16,7 +16,14 @@ export type Module = {
   prompts: Prompt[];
   /** Video opcional del módulo (YouTube, Loom o Vimeo). Vacío o ausente: sin video. */
   videoUrl?: string;
+  /** Imagen propia del video del módulo (opcional). */
+  videoThumb?: string | null;
+  /** Botón de reproducir encima de la imagen. Ausente (módulos anteriores): se muestra. */
+  playBtn?: boolean;
 };
+
+/** Módulo nuevo: vacío, sin video y con el botón de reproducir apagado. */
+export const newModule = (): Module => ({ id: uid('m'), title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: '', videoThumb: null, playBtn: false });
 
 export const TOGGLE_KEYS = [
   'video',
@@ -306,7 +313,7 @@ export function newResourceDraft(): ResourceInput {
     learn: [{ id: uid('l'), text: '' }],
     checklistTitle: 'Checklist para empezar',
     checklist: [{ id: uid('i'), text: '', detail: '' }],
-    modules: [{ id: uid('m'), title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: '' }],
+    modules: [newModule()],
     conTitle: '¡Terminaste la guía!',
     conText: '',
     fixTitle: '¿Algo salió mal?',

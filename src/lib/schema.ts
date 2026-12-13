@@ -48,6 +48,8 @@ export const resourceInputSchema = z.object({
         tipTitle: text(300),
         tipText: text(4000),
         videoUrl: text(2048),
+        videoThumb: mediaUrl,
+        playBtn: z.boolean().optional(),
         prompts: z
           .array(z.object({ id, intro: text(4000), title: text(300), body: text(20000) }))
           .max(30)

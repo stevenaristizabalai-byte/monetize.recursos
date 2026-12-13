@@ -173,11 +173,12 @@ function VideoFrame({ src }: { src: string }) {
 const playBtnReset: CSSProperties = { border: 0, padding: 0, margin: 0, width: '100%', background: 'transparent', cursor: 'pointer', font: 'inherit', textAlign: 'inherit' };
 
 /**
- * Video opcional dentro de un módulo. No empieza solo: muestra una imagen con el botón
- * de reproducir y, al tocarla, se reproduce ahí mismo (YouTube, Vimeo o Loom).
+ * Video opcional dentro de un módulo. No empieza solo: muestra una imagen (la subida o,
+ * en YouTube, la del video) con el botón de reproducir si está activado y, al tocarla,
+ * se reproduce ahí mismo (YouTube, Vimeo o Loom).
  * Si el enlace es de otra página, la imagen abre el enlace en otra pestaña.
  */
-function ModuleVideo({ url }: { url: string }) {
+function ModuleVideo({ url, thumb, playBtn }: { url: string; thumb?: string | null; playBtn: boolean }) {
   const href = safeHref(url);
   const embed = videoEmbedUrl(url);
   const yt = youtubeInfo(url);
@@ -197,14 +198,16 @@ function ModuleVideo({ url }: { url: string }) {
   }
   const inner = (
     <>
-      {yt ? (
-        <img src={`https://i.ytimg.com/vi/${yt.id}/hqdefault.jpg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+      {thumb || yt ? (
+        <img src={thumb || `https://i.ytimg.com/vi/${yt!.id}/hqdefault.jpg`} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       ) : (
         <DefaultThumb />
       )}
-      <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
-        <PlayBadge size={52} icon={24} shadow />
-      </span>
+      {playBtn && (
+        <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+          <PlayBadge size={52} icon={24} shadow />
+        </span>
+      )}
     </>
   );
   return (
@@ -492,7 +495,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
 
                 {open && (
                   <div className="fade" style={{ padding: '0 14px 14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {!!m.videoUrl?.trim() && <ModuleVideo url={m.videoUrl} />}
+                    {!!m.videoUrl?.trim() && <ModuleVideo url={m.videoUrl} thumb={m.videoThumb} playBtn={m.playBtn !== false} />}
                     {!!m.body && <p style={{ fontSize: 14, lineHeight: 1.6, color: '#3A3A40', ...pre }}>{m.body}</p>}
                     {m.prompts.map((p, pi) => (
                       <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
