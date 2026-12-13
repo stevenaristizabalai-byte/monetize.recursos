@@ -106,3 +106,20 @@ describe('sesión local', () => {
     expect(await verifySession(await signSession('a@b.com', 'secret', -10), 'secret')).toBeNull();
   });
 });
+
+describe('video por módulo', () => {
+  const base = { ...newResourceDraft(), keyword: 'X', slug: 'x' };
+  it('los módulos nuevos empiezan sin video', () => {
+    expect(newResourceDraft().modules[0].videoUrl).toBe('');
+  });
+  it('guarda el enlace del video de cada módulo', () => {
+    const m = { id: 'm1', title: 'Uno', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: 'https://youtu.be/dQw4w9WgXcQ' };
+    const out = resourceInputSchema.parse({ ...base, modules: [m] });
+    expect(out.modules[0].videoUrl).toBe('https://youtu.be/dQw4w9WgXcQ');
+  });
+  it('acepta módulos antiguos sin video', () => {
+    const m = { id: 'm1', title: 'Uno', body: '', tipTitle: '', tipText: '', prompts: [] };
+    const out = resourceInputSchema.parse({ ...base, modules: [m] });
+    expect(out.modules[0].videoUrl).toBe('');
+  });
+});

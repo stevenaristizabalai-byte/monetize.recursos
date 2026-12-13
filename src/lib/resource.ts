@@ -14,6 +14,8 @@ export type Module = {
   tipTitle: string;
   tipText: string;
   prompts: Prompt[];
+  /** Video opcional del módulo (YouTube, Loom o Vimeo). Vacío o ausente: sin video. */
+  videoUrl?: string;
 };
 
 export const TOGGLE_KEYS = [
@@ -304,7 +306,7 @@ export function newResourceDraft(): ResourceInput {
     learn: [{ id: uid('l'), text: '' }],
     checklistTitle: 'Checklist para empezar',
     checklist: [{ id: uid('i'), text: '', detail: '' }],
-    modules: [{ id: uid('m'), title: '', body: '', tipTitle: '', tipText: '', prompts: [] }],
+    modules: [{ id: uid('m'), title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: '' }],
     conTitle: '¡Terminaste la guía!',
     conText: '',
     fixTitle: '¿Algo salió mal?',

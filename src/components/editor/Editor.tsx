@@ -473,6 +473,22 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                         <AutoTextarea single id={`mt-${m.id}`} value={m.title} onChange={(e) => patchModule(m.id, { title: e.target.value })} placeholder="Ej. Instala Claude Code" />
                       </div>
                       <div>
+                        <Label htmlFor={`mv-${m.id}`} optional>Video del módulo</Label>
+                        <input
+                          id={`mv-${m.id}`}
+                          className={m.videoUrl && !safeHref(m.videoUrl) ? 'inp err' : 'inp'}
+                          value={m.videoUrl ?? ''}
+                          onChange={(e) => patchModule(m.id, { videoUrl: e.target.value })}
+                          placeholder="Pega un enlace de YouTube, Loom o Vimeo"
+                          inputMode="url"
+                        />
+                        {m.videoUrl && !safeHref(m.videoUrl) ? (
+                          <Hint error>Este enlace no es válido.</Hint>
+                        ) : (
+                          <Hint>Se muestra dentro del módulo, arriba del contenido. Déjalo vacío si no lleva video.</Hint>
+                        )}
+                      </div>
+                      <div>
                         <Label htmlFor={`mb-${m.id}`}>Contenido de la lección</Label>
                         <textarea id={`mb-${m.id}`} className="inp pbox" rows={4} value={m.body} onChange={(e) => patchModule(m.id, { body: e.target.value })} placeholder="Explica el paso, da instrucciones o agrega enlaces" style={{ height: 112 }} />
                       </div>
@@ -531,7 +547,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
             <AddButton
               onClick={() => {
                 const nid = uid('m');
-                editModules((ms) => [...ms, { id: nid, title: '', body: '', tipTitle: '', tipText: '', prompts: [] }]);
+                editModules((ms) => [...ms, { id: nid, title: '', body: '', tipTitle: '', tipText: '', prompts: [], videoUrl: '' }]);
                 setEditMod(nid);
               }}
             >
