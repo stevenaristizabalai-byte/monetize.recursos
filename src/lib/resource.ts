@@ -260,6 +260,15 @@ export const DEFAULT_TOGGLES: Toggles = {
   joinBtn: true,
 };
 
+/**
+ * Interruptores de una guía nueva: todos apagados, el admin los va activando.
+ * (DEFAULT_TOGGLES se mantiene en `true` para no apagar nada en guías ya
+ * guardadas a las que les falte algún interruptor.)
+ */
+export const NEW_RESOURCE_TOGGLES: Toggles = Object.fromEntries(
+  TOGGLE_KEYS.map((k) => [k, false]),
+) as Toggles;
+
 /** Plantilla para "Crear recurso": textos de marca listos, contenido vacío. */
 export function newResourceDraft(): ResourceInput {
   return {
@@ -295,7 +304,7 @@ export function newResourceDraft(): ResourceInput {
     joinText: 'Unirme',
     joinUrl: '',
     footerText: 'Monetize | Steven Aristizábal',
-    toggles: { ...DEFAULT_TOGGLES },
+    toggles: { ...NEW_RESOURCE_TOGGLES },
   };
 }
 

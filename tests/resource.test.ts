@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults } from '@/lib/resource';
+import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults, newResourceDraft, TOGGLE_KEYS } from '@/lib/resource';
 import { resourceInputSchema } from '@/lib/schema';
 import { SAMPLE_RESOURCE } from '@/lib/sample';
 import { signSession, verifySession } from '@/lib/session-token';
@@ -72,6 +72,11 @@ describe('esquema del servidor', () => {
     expect(r.toggles.video).toBe(false);
     expect(r.toggles.modules).toBe(true);
     expect(withDefaults({ title: 'x' }).toggles.joinBtn).toBe(true);
+  });
+  it('una guía nueva empieza con todos los interruptores apagados', () => {
+    const t = newResourceDraft().toggles;
+    expect(Object.values(t).length).toBe(TOGGLE_KEYS.length);
+    expect(Object.values(t).every((v) => v === false)).toBe(true);
   });
 });
 
