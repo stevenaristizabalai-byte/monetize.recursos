@@ -29,6 +29,7 @@ export const TOGGLE_KEYS = [
   'community',
   'ctaPlay',
   'joinBtn',
+  'download', // sección "Descargar guía" (apagada por defecto)
 ] as const;
 export type ToggleKey = (typeof TOGGLE_KEYS)[number];
 export type Toggles = Record<ToggleKey, boolean>;
@@ -71,6 +72,11 @@ export type ResourceInput = {
   communityUrl: string;
   joinText: string;
   joinUrl: string;
+  /** Sección "Descargar guía": el enlace (p. ej. Google Drive) nunca se muestra; vive detrás del botón. */
+  downloadTitle: string;
+  downloadText: string;
+  downloadBtnText: string;
+  downloadUrl: string;
   footerText: string;
   toggles: Toggles;
 };
@@ -172,6 +178,37 @@ export function safeHref(url: string | null | undefined): string | undefined {
   }
 }
 
+/** Ruta pública del botón de descarga: redirige al enlace real sin mostrarlo en la página. */
+export const downloadPath = (slug: string) => `/${slug}/descargar`;
+
+/**
+ * Enlace al que lleva el botón "Descargar guía". Si es un archivo de Google Drive,
+ * lo convierte en descarga directa; si es un Doc/Slides/Sheet de Google, lo exporta en PDF.
+ * Carpetas y otros enlaces se abren tal cual.
+ */
+export function downloadHref(url: string | null | undefined): string | undefined {
+  const href = safeHref(url);
+  if (!href) return undefined;
+  const u = new URL(href);
+  const host = u.hostname.replace(/^www\./, '');
+  const okId = (v: string | null | undefined) => (v && /^[A-Za-z0-9_-]{10,}$/.test(v) ? v : null);
+  if (host === 'drive.google.com') {
+    const m = u.pathname.match(/^\/file\/d\/([^/]+)/);
+    const id = okId(m?.[1]) ?? (['/open', '/uc'].includes(u.pathname) ? okId(u.searchParams.get('id')) : null);
+    if (id) {
+      const rk = u.searchParams.get('resourcekey');
+      return `https://drive.google.com/uc?export=download&id=${id}${rk ? `&resourcekey=${encodeURIComponent(rk)}` : ''}`;
+    }
+    return href;
+  }
+  if (host === 'docs.google.com') {
+    const m = u.pathname.match(/^\/(document|presentation|spreadsheets)\/d\/([^/]+)/);
+    const id = okId(m?.[2]);
+    if (m && id) return `https://docs.google.com/${m[1]}/d/${id}/export?format=pdf`;
+  }
+  return href;
+}
+
 export type VideoPlatform = 'youtube' | 'loom' | 'vimeo' | null;
 
 export function videoPlatform(url: string | null | undefined): VideoPlatform {
@@ -258,6 +295,7 @@ export const DEFAULT_TOGGLES: Toggles = {
   community: true,
   ctaPlay: true,
   joinBtn: true,
+  download: false,
 };
 
 /** Plantilla para "Crear recurso": textos de marca listos, contenido vacío. */
@@ -294,6 +332,10 @@ export function newResourceDraft(): ResourceInput {
     communityUrl: '',
     joinText: 'Unirme',
     joinUrl: '',
+    downloadTitle: 'Descarga la guía',
+    downloadText: 'Llévatela en PDF para tenerla siempre a mano.',
+    downloadBtnText: 'Descargar guía',
+    downloadUrl: '',
     footerText: 'Creado por Steven Aristizabal, Founder de Monetize',
     toggles: { ...DEFAULT_TOGGLES },
   };

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { I } from '../icons';
 import { DefaultThumb, PlayBadge } from './Thumb';
 import { copyText } from '@/lib/clipboard';
-import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput } from '@/lib/resource';
+import { PLATFORM_NAME, downloadPath, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput } from '@/lib/resource';
 import { YouTubePlayer } from './YouTubePlayer';
 
 /* ───────────────────────── Progreso del visitante ───────────────────────── */
@@ -578,6 +578,35 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {t.download && (
+        <div style={{ padding: '22px 14px 0' }}>
+          <div className="gb-dl" style={{ border: '1px solid #ECECEF', borderRadius: 20, padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+              <span style={{ width: 44, height: 44, flex: 'none', borderRadius: 13, background: '#0B0B0C', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <I.download size={21} />
+              </span>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
+                {!!(r.downloadTitle || preview) && (
+                  <p style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.25, ...pre }}>{r.downloadTitle || 'Descarga la guía'}</p>
+                )}
+                {!!r.downloadText && <p style={{ fontSize: 13.5, lineHeight: 1.55, color: '#4F4F57', ...pre }}>{r.downloadText}</p>}
+              </div>
+            </div>
+            <a
+              href={preview ? '#' : downloadPath(r.slug)}
+              onClick={preview ? (e) => e.preventDefault() : undefined}
+              target="_blank"
+              rel="noopener noreferrer nofollow"
+              className="btn btn-p"
+              style={{ width: '100%', height: 54, fontSize: 15, borderRadius: 14, justifyContent: 'center', gap: 10 }}
+            >
+              <I.download size={20} />
+              {r.downloadBtnText || 'Descargar guía'}
+            </a>
+          </div>
         </div>
       )}
 

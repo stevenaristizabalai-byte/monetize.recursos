@@ -70,6 +70,10 @@ export const resourceInputSchema = z.object({
   communityUrl: text(2048),
   joinText: text(60),
   joinUrl: text(2048),
+  downloadTitle: text(300),
+  downloadText: text(4000),
+  downloadBtnText: text(120),
+  downloadUrl: text(2048),
   footerText: text(300),
   toggles: toggles.default(DEFAULT_TOGGLES),
 }) satisfies z.ZodType<ResourceInput, unknown>;

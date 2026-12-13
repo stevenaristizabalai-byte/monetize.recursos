@@ -186,6 +186,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub .gb-m2 h2{font-size:22px!important}
 .pub .pbox{max-height:240px!important;font-size:13px!important}
 .pub .gb-m2>div{padding-top:28px!important}
+.pub .gb-dl{background:#FFFFFF}
 .pub .gb-ctacard{border:1px solid #ECECEF;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
 .pub .gb-ctacard>:only-child{grid-column:1/-1}
 .pub .gb-ctacard>.gb-ctavid{align-self:center}

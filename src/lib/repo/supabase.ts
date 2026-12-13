@@ -36,6 +36,10 @@ type Row = {
   community_url: string | null;
   join_text: string | null;
   join_url: string | null;
+  download_title: string | null;
+  download_text: string | null;
+  download_btn_text: string | null;
+  download_url: string | null;
   footer_text: string | null;
   toggles: Partial<Resource['toggles']> | null;
   created_at: string;
@@ -76,6 +80,10 @@ function fromRow(r: Row): Resource {
     communityUrl: s(r.community_url),
     joinText: s(r.join_text),
     joinUrl: s(r.join_url),
+    downloadTitle: r.download_title ?? withDefaults({}).downloadTitle,
+    downloadText: r.download_text ?? withDefaults({}).downloadText,
+    downloadBtnText: r.download_btn_text ?? withDefaults({}).downloadBtnText,
+    downloadUrl: s(r.download_url),
     footerText: s(r.footer_text),
     toggles: { ...withDefaults({}).toggles, ...(r.toggles ?? {}) },
     createdAt: r.created_at,
@@ -114,6 +122,10 @@ function toRow(i: ResourceInput): Omit<Row, 'id' | 'created_at' | 'updated_at'> 
     community_url: i.communityUrl,
     join_text: i.joinText,
     join_url: i.joinUrl,
+    download_title: i.downloadTitle,
+    download_text: i.downloadText,
+    download_btn_text: i.downloadBtnText,
+    download_url: i.downloadUrl,
     footer_text: i.footerText,
     toggles: i.toggles,
   };

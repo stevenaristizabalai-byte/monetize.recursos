@@ -28,7 +28,7 @@ import {
   youtubeInfo,
 } from '@/lib/resource';
 
-type SectionKey = 'info' | 'video' | 'learn' | 'checklist' | 'modules' | 'whatsapp';
+type SectionKey = 'info' | 'video' | 'learn' | 'checklist' | 'modules' | 'download' | 'whatsapp';
 type StrKey = { [K in keyof ResourceInput]: ResourceInput[K] extends string ? K : never }[keyof ResourceInput];
 
 const SAVE_BLOCKED = 'No se puede guardar: revisa la palabra clave y el enlace en Información.';
@@ -136,6 +136,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
   const displayUrl = url.replace(/^https?:\/\//, '');
   const displayPrefix = `${baseUrl.replace(/^https?:\/\//, '')}/`;
   const waErr = r.toggles.whatsapp && r.toggles.waBtn ? (!r.waUrl.trim() ? 'empty' : !safeHref(r.waUrl) ? 'invalid' : null) : null;
+  const dlErr = r.toggles.download ? (!r.downloadUrl.trim() ? 'empty' : !safeHref(r.downloadUrl) ? 'invalid' : null) : null;
   const comErr = r.toggles.whatsapp && r.toggles.community ? (!r.communityUrl.trim() ? 'empty' : !safeHref(r.communityUrl) ? 'invalid' : null) : null;
 
   /* ——— Guardar ——— */
@@ -597,6 +598,39 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
                 </div>
               </div>
             )}
+          </Section>
+
+          {/* ——— Descargar guía ——— */}
+          <Section
+            icon={<I.download size={20} />}
+            title="Descargar guía"
+            subtitle="Botón para descargar la guía desde Google Drive. El enlace no se ve en la página."
+            enabled={t.download}
+            onToggleEnabled={() => toggle('download')}
+            switchLabel="Mostrar la sección Descargar guía en la página"
+            {...sec('download')}
+          >
+            <div>
+              <Label htmlFor="f-dlUrl">Enlace de Google Drive</Label>
+              <input id="f-dlUrl" className={dlErr ? 'inp err' : 'inp'} value={r.downloadUrl} onChange={onStr('downloadUrl')} placeholder="https://drive.google.com/file/d/…" aria-invalid={!!dlErr} inputMode="url" />
+              {dlErr ? (
+                <Hint error>{dlErr === 'empty' ? 'Pega el enlace del archivo para que el botón funcione. Mientras esté vacío, la sección no aparece en la página.' : 'Este enlace no es válido.'}</Hint>
+              ) : (
+                <Hint>Queda escondido detrás del botón. Compártelo en Drive como “Cualquier persona con el enlace”.</Hint>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="f-dlTitle">Título</Label>
+              <AutoTextarea single id="f-dlTitle" value={r.downloadTitle} onChange={onStr('downloadTitle')} placeholder="Ej. Descarga la guía" />
+            </div>
+            <div>
+              <Label htmlFor="f-dlText" optional>Mensaje</Label>
+              <AutoTextarea id="f-dlText" rows={2} value={r.downloadText} onChange={onStr('downloadText')} placeholder="Ej. Llévatela en PDF para tenerla siempre a mano." />
+            </div>
+            <div>
+              <Label htmlFor="f-dlBtn">Texto del botón</Label>
+              <AutoTextarea single id="f-dlBtn" value={r.downloadBtnText} onChange={onStr('downloadBtnText')} placeholder="Ej. Descargar guía" />
+            </div>
           </Section>
 
           {/* ——— Cierre y botones ——— */}

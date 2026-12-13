@@ -41,6 +41,7 @@ export const I = {
   checkbox: (p: P) => <Svg {...p}><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></Svg>,
   whatsapp: (p: P) => <Svg {...p}><path d="M3.6 20.4l1.3-4.2A8.6 8.6 0 1 1 8 19.2z" /><path d={WA_DOT} fill="currentColor" stroke="none" /></Svg>,
   play: (p: P) => <Svg sw={1.8} {...p}><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none" /></Svg>,
+  download: (p: P) => <Svg sw={2} {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Svg>,
   upload: (p: P) => <Svg sw={2} {...p}><path d="M12 16V5M7 10l5-5 5 5M5 20h14" /></Svg>,
   eyeOff: (p: P) => <Svg {...p}><path d="M3 3l18 18" /><path d="M10.6 5.1A9.7 9.7 0 0 1 12 5c6 0 9.5 7 9.5 7a16 16 0 0 1-2.9 3.6M6.6 6.6C4 8.3 2.5 12 2.5 12S6 19 12 19a9 9 0 0 0 4.4-1.1" /></Svg>,
   eye: (p: P) => <Svg {...p}><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Svg>,

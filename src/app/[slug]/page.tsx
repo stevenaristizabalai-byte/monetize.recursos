@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { PublicGuide } from '@/components/guide/PublicGuide';
 import { repo } from '@/lib/repo';
-import { RESERVED_SLUGS, cleanSlug, plainTitle} from '@/lib/resource';
+import { RESERVED_SLUGS, cleanSlug, downloadHref, plainTitle } from '@/lib/resource';
 import { siteUrl } from '@/lib/env';
 
 // ISR: la página se cachea y se regenera al guardar (revalidatePath) o cada 5 minutos.
@@ -40,5 +40,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ResourcePage({ params }: Props) {
   const r = await load((await params).slug);
   if (!r) notFound();
-  return <PublicGuide r={r} slug={r.slug} />;
+  // El enlace de descarga no viaja a la página: el botón usa /<slug>/descargar.
+  const { downloadUrl, ...rest } = r;
+  const pub = { ...rest, downloadUrl: '', toggles: { ...r.toggles, download: r.toggles.download && !!downloadHref(downloadUrl) } };
+  return <PublicGuide r={pub} slug={r.slug} />;
 }

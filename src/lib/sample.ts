@@ -89,6 +89,10 @@ export const SAMPLE_RESOURCE: ResourceInput = {
   communityUrl: '',
   joinText: 'Unirme',
   joinUrl: '',
+  downloadTitle: 'Descarga la guía',
+  downloadText: 'Llévatela en PDF para tenerla siempre a mano.',
+  downloadBtnText: 'Descargar guía',
+  downloadUrl: '',
   footerText: 'Creado por Steven Aristizabal, Founder de Monetize',
   toggles: { ...DEFAULT_TOGGLES },
 };
