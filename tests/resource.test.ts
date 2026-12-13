@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults, newResourceDraft, TOGGLE_KEYS, DEFAULT_SECTION_ORDER, normalizeSectionOrder } from '@/lib/resource';
+import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults, newResourceDraft, TOGGLE_KEYS, DEFAULT_SECTION_ORDER, normalizeSectionOrder, type Toggles, type SectionId } from '@/lib/resource';
 import { resourceInputSchema } from '@/lib/schema';
 import { SAMPLE_RESOURCE } from '@/lib/sample';
 import { signSession, verifySession } from '@/lib/session-token';
@@ -82,15 +82,23 @@ describe('esquema del servidor', () => {
 
 describe('orden de las secciones', () => {
   it('guías antiguas y nuevas usan el orden de siempre', () => {
-    expect(withDefaults({ title: 'x' }).sectionOrder).toEqual(['video', 'learn', 'checklist', 'modules', 'whatsapp']);
+    expect(withDefaults({ title: 'x' }).sectionOrder).toEqual(['video', 'learn', 'checklist', 'modules', 'whatsapp', 'buttons']);
     expect(newResourceDraft().sectionOrder).toEqual(DEFAULT_SECTION_ORDER);
   });
   it('limpia repetidos y desconocidos y agrega las que falten al final', () => {
-    expect(normalizeSectionOrder(['modules', 'x', 'modules', 'video'])).toEqual(['modules', 'video', 'learn', 'checklist', 'whatsapp']);
+    expect(normalizeSectionOrder(['modules', 'x', 'modules', 'video'])).toEqual(['modules', 'video', 'learn', 'checklist', 'whatsapp', 'buttons']);
     expect(normalizeSectionOrder(null)).toEqual(DEFAULT_SECTION_ORDER);
   });
+  it('en guías anteriores "Botones" queda pegada al "Cierre" y con su mismo interruptor', () => {
+    const old = withDefaults({ sectionOrder: ['whatsapp', 'modules', 'video', 'learn', 'checklist'] as SectionId[], toggles: { whatsapp: false } as Partial<Toggles> as Toggles });
+    expect(old.sectionOrder).toEqual(['whatsapp', 'buttons', 'modules', 'video', 'learn', 'checklist']);
+    expect(old.toggles.buttons).toBe(false);
+    expect(withDefaults({ toggles: { whatsapp: true } as Partial<Toggles> as Toggles }).toggles.buttons).toBe(true);
+    expect(withDefaults({ toggles: { whatsapp: true, buttons: false } as Partial<Toggles> as Toggles }).toggles.buttons).toBe(false);
+    expect(newResourceDraft().toggles.buttons).toBe(false);
+  });
   it('el servidor acepta un orden válido y rechaza secciones inventadas', () => {
-    const order = ['whatsapp', 'modules', 'checklist', 'learn', 'video'];
+    const order = ['whatsapp', 'buttons', 'modules', 'checklist', 'learn', 'video'];
     expect(resourceInputSchema.parse({ ...SAMPLE_RESOURCE, sectionOrder: order }).sectionOrder).toEqual(order);
     expect(resourceInputSchema.parse({ ...SAMPLE_RESOURCE, sectionOrder: ['learn'] }).sectionOrder[0]).toBe('learn');
     expect(resourceInputSchema.safeParse({ ...SAMPLE_RESOURCE, sectionOrder: ['info'] }).success).toBe(false);

@@ -20,7 +20,7 @@ export default async function ResourcesPage() {
       video: r.toggles.video,
       modules: r.toggles.modules && r.modules.length > 0,
       checklist: r.toggles.checklist && r.checklist.length > 0,
-      whatsapp: r.toggles.whatsapp && r.toggles.waBtn,
+      whatsapp: r.toggles.buttons && r.toggles.waBtn,
     },
   }));
   return <ResourcesView rows={rows} baseUrl={siteUrl()} />;

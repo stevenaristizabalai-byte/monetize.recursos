@@ -289,6 +289,41 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
   // En el celular todo va en una columna y el orden lo da la propiedad CSS `order`.
   const ord = (k: SectionId) => (k === 'video' && videoFirst ? 1 : 3 + order.indexOf(k));
 
+  // "Botones" justo debajo del "Cierre" (y ambos activos): van dentro de la misma tarjeta, como antes.
+  const joined = t.whatsapp && t.buttons && order[order.indexOf('whatsapp') + 1] === 'buttons';
+  const hasButtons = !!r.ctaKicker || (t.waBtn && (!!waHref || preview)) || (t.community && (!!comHref || preview));
+  const buttonsInner = (
+    <>
+              {!!r.ctaKicker && <p style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.4 }}>{r.ctaKicker}</p>}
+              {t.waBtn && (waHref || preview) && (
+                <a
+                  href={waHref ?? '#'}
+                  onClick={waHref ? undefined : (e) => e.preventDefault()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-p"
+                  style={{ width: '100%', height: 54, fontSize: 15, borderRadius: 14, justifyContent: 'center', gap: 10, marginTop: 4 }}
+                >
+                  <I.whatsapp size={22} sw={1.8} />
+                  {r.waText}
+                </a>
+              )}
+              {t.community && (comHref || preview) && (
+                <a
+                  href={comHref ?? '#'}
+                  onClick={comHref ? undefined : (e) => e.preventDefault()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-p"
+                  style={{ width: '100%', height: 54, fontSize: 15, borderRadius: 14, justifyContent: 'center', gap: 10 }}
+                >
+                  <I.users size={21} />
+                  {r.communityText}
+                </a>
+              )}
+    </>
+  );
+
   const blocks: Record<SectionId, ReactNode> = {
     video: t.video && (
         <div className="gb-video" style={{ padding: '14px 14px 0', order: ord('video') }}>
@@ -624,6 +659,7 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
                 )}
               </div>
             )}
+            {(!!r.ctaTitle || !!r.ctaText || joined) && (
             <div
               style={{
                 background: '#F9F9FA',
@@ -636,34 +672,16 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             >
               {!!r.ctaTitle && <p style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.15, ...pre }}>{r.ctaTitle}</p>}
               {!!r.ctaText && <p style={{ fontSize: 14, lineHeight: 1.55, color: '#4F4F57', ...pre }}>{r.ctaText}</p>}
-              {!!r.ctaKicker && <p style={{ fontSize: 14.5, fontWeight: 800, lineHeight: 1.4 }}>{r.ctaKicker}</p>}
-              {t.waBtn && (waHref || preview) && (
-                <a
-                  href={waHref ?? '#'}
-                  onClick={waHref ? undefined : (e) => e.preventDefault()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-p"
-                  style={{ width: '100%', height: 54, fontSize: 15, borderRadius: 14, justifyContent: 'center', gap: 10, marginTop: 4 }}
-                >
-                  <I.whatsapp size={22} sw={1.8} />
-                  {r.waText}
-                </a>
-              )}
-              {t.community && (comHref || preview) && (
-                <a
-                  href={comHref ?? '#'}
-                  onClick={comHref ? undefined : (e) => e.preventDefault()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-p"
-                  style={{ width: '100%', height: 54, fontSize: 15, borderRadius: 14, justifyContent: 'center', gap: 10 }}
-                >
-                  <I.users size={21} />
-                  {r.communityText}
-                </a>
-              )}
+              {joined && buttonsInner}
             </div>
+            )}
+          </div>
+        </div>
+    ),
+    buttons: t.buttons && !joined && hasButtons && (
+        <div style={{ padding: '22px 14px 0', order: ord('buttons') }}>
+          <div style={{ background: '#F9F9FA', border: '1px solid #EFEFF1', borderRadius: 20, padding: '18px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {buttonsInner}
           </div>
         </div>
     ),

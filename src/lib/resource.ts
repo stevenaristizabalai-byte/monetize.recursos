@@ -33,7 +33,8 @@ export const TOGGLE_KEYS = [
   'modules',
   'con',
   'fix',
-  'whatsapp', // sección completa de "Cierre y botones"
+  'whatsapp', // sección completa de "Cierre" (imagen, título y mensaje)
+  'buttons', // sección "Botones" (frase destacada, WhatsApp y comunidad)
   'waBtn',
   'community',
   'ctaPlay',
@@ -46,17 +47,22 @@ export type Toggles = Record<ToggleKey, boolean>;
  * Secciones de "Contenido de la guía" que el admin puede reordenar arrastrándolas.
  * "Información" (título, descripción, tiempo y nivel) va siempre arriba y no se mueve.
  */
-export const SECTION_IDS = ['video', 'learn', 'checklist', 'modules', 'whatsapp'] as const;
+export const SECTION_IDS = ['video', 'learn', 'checklist', 'modules', 'whatsapp', 'buttons'] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
 export const DEFAULT_SECTION_ORDER: SectionId[] = [...SECTION_IDS];
 
-/** Deja un orden válido: sin repetidos ni desconocidos, y con las que falten al final. */
+/**
+ * Deja un orden válido: sin repetidos ni desconocidos, y con las que falten al final.
+ * Excepción: si falta "Botones" (guías de antes de separarla del "Cierre"), va justo
+ * después del "Cierre", donde estaba antes.
+ */
 export function normalizeSectionOrder(raw: unknown): SectionId[] {
   const list = Array.isArray(raw) ? raw : [];
-  const seen = new Set<SectionId>();
-  for (const v of list) if ((SECTION_IDS as readonly unknown[]).includes(v)) seen.add(v as SectionId);
-  for (const v of SECTION_IDS) seen.add(v);
-  return [...seen];
+  const out: SectionId[] = [];
+  for (const v of list) if ((SECTION_IDS as readonly unknown[]).includes(v) && !out.includes(v as SectionId)) out.push(v as SectionId);
+  if (!out.includes('buttons') && out.includes('whatsapp')) out.splice(out.indexOf('whatsapp') + 1, 0, 'buttons');
+  for (const v of SECTION_IDS) if (!out.includes(v)) out.push(v);
+  return out;
 }
 
 /**
@@ -282,6 +288,7 @@ export const DEFAULT_TOGGLES: Toggles = {
   con: true,
   fix: true,
   whatsapp: true,
+  buttons: true,
   waBtn: true,
   community: true,
   ctaPlay: true,
@@ -342,6 +349,8 @@ export function withDefaults<T extends Partial<ResourceInput>>(r: T): ResourceIn
   const base = newResourceDraft();
   const merged = { ...base, learn: [], checklist: [], modules: [], ...r } as ResourceInput & T;
   merged.toggles = { ...DEFAULT_TOGGLES, ...(r.toggles ?? {}) };
+  // Guías de antes de separar "Botones" del "Cierre": los botones se ven igual que antes.
+  if (r.toggles && typeof (r.toggles as Partial<Toggles>).buttons !== 'boolean') merged.toggles.buttons = merged.toggles.whatsapp;
   merged.sectionOrder = normalizeSectionOrder(r.sectionOrder);
   return merged;
 }

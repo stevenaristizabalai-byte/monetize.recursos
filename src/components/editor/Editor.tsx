@@ -14,6 +14,7 @@ import {
   cleanSlug,
   newModule,
   normalizeKeyword,
+  normalizeSectionOrder,
   normalizeSlugInput,
   plainTitle,
   safeHref,
@@ -30,7 +31,7 @@ import {
   youtubeInfo,
 } from '@/lib/resource';
 
-type SectionKey = 'info' | 'video' | 'learn' | 'checklist' | 'modules' | 'whatsapp';
+type SectionKey = 'info' | SectionId;
 type StrKey = { [K in keyof ResourceInput]: ResourceInput[K] extends string ? K : never }[keyof ResourceInput];
 
 const SAVE_BLOCKED = 'No se puede guardar: revisa la palabra clave y el enlace en Información.';
@@ -73,7 +74,8 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
     const draft = readDraft(initialId);
     if (draft && draft !== JSON.stringify(initial)) {
       try {
-        setR({ ...initial, ...(JSON.parse(draft) as ResourceInput) });
+        const d = JSON.parse(draft) as ResourceInput;
+        setR({ ...initial, ...d, toggles: { ...initial.toggles, ...d.toggles }, sectionOrder: normalizeSectionOrder(d.sectionOrder ?? initial.sectionOrder) });
         setToast({ msg: 'Recuperamos los cambios que no habías guardado.' });
         setTimeout(() => setToast(null), 4500);
       } catch {
@@ -142,8 +144,8 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
   const url = `${baseUrl}/${slug || 'nuevo-recurso'}`;
   const displayUrl = url.replace(/^https?:\/\//, '');
   const displayPrefix = `${baseUrl.replace(/^https?:\/\//, '')}/`;
-  const waErr = r.toggles.whatsapp && r.toggles.waBtn ? (!r.waUrl.trim() ? 'empty' : !safeHref(r.waUrl) ? 'invalid' : null) : null;
-  const comErr = r.toggles.whatsapp && r.toggles.community ? (!r.communityUrl.trim() ? 'empty' : !safeHref(r.communityUrl) ? 'invalid' : null) : null;
+  const waErr = r.toggles.buttons && r.toggles.waBtn ? (!r.waUrl.trim() ? 'empty' : !safeHref(r.waUrl) ? 'invalid' : null) : null;
+  const comErr = r.toggles.buttons && r.toggles.community ? (!r.communityUrl.trim() ? 'empty' : !safeHref(r.communityUrl) ? 'invalid' : null) : null;
 
   /* ——— Guardar ——— */
 
@@ -633,9 +635,9 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
     ),
     whatsapp: (
           <Section
-            icon={<I.whatsapp size={20} />}
-            title="Cierre y botones"
-            subtitle="Mensaje final con tu botón de WhatsApp y, si quieres, el de la comunidad."
+            icon={<I.check size={20} />}
+            title="Cierre"
+            subtitle="Imagen y mensaje final de la guía."
             enabled={t.whatsapp}
             onToggleEnabled={() => toggle('whatsapp')}
             {...sec('whatsapp')}
@@ -678,7 +680,7 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
             </div>
             <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.ctaPlay} label="Mostrar botón de reproducir en la imagen del cierre" onToggle={() => toggle('ctaPlay')} />
             <Divider />
-            <Overline>TEXTO ANTES DE LOS BOTONES</Overline>
+            <Overline>MENSAJE FINAL</Overline>
             <div>
               <Label htmlFor="f-ctaTitle">Título</Label>
               <AutoTextarea single id="f-ctaTitle" value={r.ctaTitle} onChange={onStr('ctaTitle')} placeholder="Ej. ¿Quieres aprender más?" />
@@ -687,6 +689,18 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
               <Label htmlFor="f-ctaText">Mensaje</Label>
               <AutoTextarea id="f-ctaText" rows={4} value={r.ctaText} onChange={onStr('ctaText')} placeholder="Invita a la persona a dar el siguiente paso" />
             </div>
+          </Section>
+    ),
+    buttons: (
+          <Section
+            icon={<I.whatsapp size={20} />}
+            title="Botones"
+            subtitle="Tu botón de WhatsApp y, si quieres, el de la comunidad. Ponla donde quieras en la guía."
+            enabled={t.buttons}
+            onToggleEnabled={() => toggle('buttons')}
+            {...sec('buttons')}
+            handle={handle('buttons')}
+          >
             <div>
               <Label htmlFor="f-ctaKicker">Frase destacada</Label>
               <AutoTextarea single id="f-ctaKicker" value={r.ctaKicker} onChange={onStr('ctaKicker')} placeholder="Ej. ¡Sé de los primeros en acceder a Monetize!" />

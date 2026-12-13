@@ -79,7 +79,7 @@ function fromRow(r: Row): Resource {
     joinText: s(r.join_text),
     joinUrl: s(r.join_url),
     footerText: s(r.footer_text),
-    toggles: { ...withDefaults({}).toggles, ...togglesOnly(r.toggles) },
+    toggles: togglesOnly(r.toggles) as Resource['toggles'],
     sectionOrder: r.toggles?.sectionOrder,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
