@@ -97,8 +97,8 @@ export function AdminShell({ admin, children }: { admin: Admin; children: ReactN
             <img src="/brand/logo-simbolo.png" alt="" style={{ height: 18, width: 'auto', display: 'block' }} />
           </Link>
           <nav aria-label="Administrador" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {navLink('/admin/nuevo', 'new', 'Crear recurso', <I.plus size={20} />, ' nv-new')}
-            {navLink('/admin', 'res', 'Mis recursos', <I.folder size={20} />)}
+            {navLink('/admin/nuevo', 'new', 'Crear recurso', <I.plus size={20} />, ' nv-dark')}
+            {navLink('/admin', 'res', 'Mis recursos', <I.folder size={20} />, ' nv-dark')}
           </nav>
           <div style={{ flex: 1 }} />
           <div style={{ position: 'relative' }}>

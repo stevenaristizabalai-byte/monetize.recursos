@@ -121,7 +121,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 
 /* ——— Añadidos de implementación ——— */
 .mz a.nv{color:#3A3A40}.mz a.nv:hover{color:#0B0B0C}.mz a.nv.on{color:#0B0B0C}
-.mz a.nv.nv-new:hover{background:#0B0B0C;color:#fff}
+.mz a.nv.nv-dark:hover{background:#0B0B0C;color:#fff}
 .mz .btn-p,.mz .btn-p:hover{color:#fff}
 .ib[disabled]{opacity:.35;cursor:not-allowed}
 /* Asa para arrastrar secciones en el editor */
