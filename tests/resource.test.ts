@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults, newResourceDraft, TOGGLE_KEYS } from '@/lib/resource';
+import { checkUniqueness, cleanSlug, normalizeKeyword, normalizeSlugInput, safeHref, slugFromTitle, videoPlatform, withDefaults, newResourceDraft, TOGGLE_KEYS, DEFAULT_SECTION_ORDER, normalizeSectionOrder } from '@/lib/resource';
 import { resourceInputSchema } from '@/lib/schema';
 import { SAMPLE_RESOURCE } from '@/lib/sample';
 import { signSession, verifySession } from '@/lib/session-token';
@@ -77,6 +77,23 @@ describe('esquema del servidor', () => {
     const t = newResourceDraft().toggles;
     expect(Object.values(t).length).toBe(TOGGLE_KEYS.length);
     expect(Object.values(t).every((v) => v === false)).toBe(true);
+  });
+});
+
+describe('orden de las secciones', () => {
+  it('guías antiguas y nuevas usan el orden de siempre', () => {
+    expect(withDefaults({ title: 'x' }).sectionOrder).toEqual(['video', 'learn', 'checklist', 'modules', 'whatsapp']);
+    expect(newResourceDraft().sectionOrder).toEqual(DEFAULT_SECTION_ORDER);
+  });
+  it('limpia repetidos y desconocidos y agrega las que falten al final', () => {
+    expect(normalizeSectionOrder(['modules', 'x', 'modules', 'video'])).toEqual(['modules', 'video', 'learn', 'checklist', 'whatsapp']);
+    expect(normalizeSectionOrder(null)).toEqual(DEFAULT_SECTION_ORDER);
+  });
+  it('el servidor acepta un orden válido y rechaza secciones inventadas', () => {
+    const order = ['whatsapp', 'modules', 'checklist', 'learn', 'video'];
+    expect(resourceInputSchema.parse({ ...SAMPLE_RESOURCE, sectionOrder: order }).sectionOrder).toEqual(order);
+    expect(resourceInputSchema.parse({ ...SAMPLE_RESOURCE, sectionOrder: ['learn'] }).sectionOrder[0]).toBe('learn');
+    expect(resourceInputSchema.safeParse({ ...SAMPLE_RESOURCE, sectionOrder: ['info'] }).success).toBe(false);
   });
 });
 

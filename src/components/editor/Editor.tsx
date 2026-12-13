@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { I } from '../icons';
 import { useNavGuard } from '../admin/AdminShell';
 import { DefaultThumb, PlayBadge } from '../guide/Thumb';
@@ -24,6 +24,7 @@ import {
   type Prompt,
   type ResourceInput,
   type ResourceRef,
+  type SectionId,
   type ToggleKey,
   youtubeInfo,
 } from '@/lib/resource';
@@ -201,10 +202,476 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
     flash('link', () => setLinkCopied(false));
   };
 
-  const sec = (k: SectionKey) => ({ open: !!secOpen[k], onToggleOpen: () => setSecOpen((s) => ({ ...s, [k]: !s[k] })) });
+  /* ——— Reordenar secciones arrastrando ——— */
+  // Mientras se arrastra, las secciones se ven cerradas (más fácil de mover) y la
+  // tarjeta sigue al puntero; al soltar vuelven a abrirse las que estaban abiertas.
+
+  const listRef = useRef<HTMLDivElement>(null);
+  const [dragKey, setDragKey] = useState<SectionId | null>(null);
+  const drag = useRef<{ key: SectionId; grabDY: number; y: number; ty: number; raf: number } | null>(null);
+
+  const cardOf = (k: SectionId) => listRef.current?.querySelector<HTMLElement>(`[data-sec="${k}"]`) ?? null;
+  const moveSection = (k: SectionId, to: number) =>
+    setR((s) => {
+      const from = s.sectionOrder.indexOf(k);
+      if (from < 0 || to < 0 || to >= s.sectionOrder.length || from === to) return s;
+      const next = s.sectionOrder.filter((x) => x !== k);
+      next.splice(to, 0, k);
+      return { ...s, sectionOrder: next };
+    });
+
+  /** Coloca la tarjeta bajo el puntero y la cambia de lugar si pasó la mitad de otra. */
+  const follow = useCallback(() => {
+    const d = drag.current;
+    const el = d && cardOf(d.key);
+    if (!d || !el || !listRef.current) return;
+    const natural = el.getBoundingClientRect().top - d.ty;
+    d.ty = d.y - d.grabDY - natural;
+    el.style.transform = `translateY(${d.ty}px)`;
+    const center = d.y - d.grabDY + el.offsetHeight / 2;
+    const others = [...listRef.current.querySelectorAll<HTMLElement>('[data-sec]')].filter((x) => x !== el);
+    const to = others.filter((x) => {
+      const b = x.getBoundingClientRect();
+      return b.top + b.height / 2 < center;
+    }).length;
+    moveSection(d.key, to);
+  }, []);
+  // Después de cada cambio de orden la tarjeta cambia de sitio: se vuelve a colocar bajo el puntero.
+  useLayoutEffect(() => {
+    if (dragKey) follow();
+  }, [dragKey, r.sectionOrder, follow]);
+
+  const endDrag = () => {
+    const d = drag.current;
+    if (!d) return;
+    cancelAnimationFrame(d.raf);
+    const el = cardOf(d.key);
+    if (el) el.style.transform = '';
+    drag.current = null;
+    document.body.style.userSelect = '';
+    setDragKey(null);
+    requestAnimationFrame(() => cardOf(d.key)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
+  };
+
+  const handle = (k: SectionId) => ({
+    label: `Mover sección. Arrástrala o usa las flechas arriba y abajo.`,
+    dragging: dragKey === k,
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.button !== 0 || drag.current) return;
+      const el = cardOf(k);
+      if (!el) return;
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      // Distancia del puntero al borde superior del encabezado (se mantiene al cerrar las secciones).
+      drag.current = { key: k, grabDY: e.clientY - el.getBoundingClientRect().top, y: e.clientY, ty: 0, raf: 0 };
+      document.body.style.userSelect = 'none';
+      setDragKey(k);
+      // Si el puntero se acerca al borde de la ventana, la página se desplaza sola.
+      const tick = () => {
+        const d = drag.current;
+        if (!d) return;
+        const edge = 80;
+        const v = d.y < edge ? -(edge - d.y) / 4 : d.y > window.innerHeight - edge ? (d.y - (window.innerHeight - edge)) / 4 : 0;
+        if (v) {
+          window.scrollBy(0, v);
+          follow();
+        }
+        d.raf = requestAnimationFrame(tick);
+      };
+      drag.current.raf = requestAnimationFrame(tick);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!drag.current) return;
+      drag.current.y = e.clientY;
+      follow();
+    },
+    onPointerUp: endDrag,
+    onPointerCancel: endDrag,
+    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      const target = e.currentTarget;
+      moveSection(k, r.sectionOrder.indexOf(k) + d);
+      requestAnimationFrame(() => {
+        target.focus();
+        target.scrollIntoView({ block: 'nearest' });
+      });
+    },
+  });
+
+  const sec = (k: SectionKey) => ({
+    open: !!secOpen[k] && !(dragKey && k !== 'info'),
+    onToggleOpen: () => setSecOpen((s) => ({ ...s, [k]: !s[k] })),
+  });
   const ctaMode = r.ctaImage === null ? 'mascot' : r.ctaImage ? 'custom' : 'none';
   const t = r.toggles;
   const isSaved = !!id && !dirty;
+
+  const content: Record<SectionId, React.ReactNode> = {
+    video: (
+          <Section icon={<I.video size={20} />} title="Video" subtitle="Video de YouTube, o imagen con enlace a Loom o Vimeo." enabled={t.video} onToggleEnabled={() => toggle('video')} {...sec('video')}
+            handle={handle('video')}>
+            <div>
+              <Label htmlFor="f-vUrl">Enlace del video</Label>
+              <input id="f-vUrl" className={r.videoUrl && !safeHref(r.videoUrl) ? 'inp err' : 'inp'} value={r.videoUrl} onChange={onStr('videoUrl')} placeholder="Pega el enlace de YouTube, Loom o Vimeo" inputMode="url" />
+              {r.videoUrl && !safeHref(r.videoUrl) && <Hint error>Este enlace no es válido.</Hint>}
+            </div>
+            {youtubeInfo(r.videoUrl) ? (
+              <Hint>Con un enlace de YouTube se muestra el video directamente: empieza solo, en silencio, con el botón de reproducir encima. No necesita imagen.</Hint>
+            ) : (
+            <>
+            <div>
+              <Label>Imagen del video</Label>
+              <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ position: 'relative', width: 220, aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', flex: 'none' }}>
+                  {r.videoThumb ? (
+                    <img src={r.videoThumb} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+                  ) : (
+                    <DefaultThumb />
+                  )}
+                  {t.playBtn && (
+                    <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
+                      <PlayBadge size={44} icon={20} />
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <p style={{ fontSize: 13.5, color: '#4F4F57', lineHeight: 1.5 }}>Al tocarla, se abre el video.</p>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <ImageUpload label="Subir imagen" onUploaded={(u) => set('videoThumb', u)} onError={(m) => showToast(m, true)} />
+                    {r.videoThumb && (
+                      <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('videoThumb', null)}>
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · 1280 × 720 px recomendado</p>
+                </div>
+              </div>
+            </div>
+            <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.playBtn} label="Mostrar botón de reproducir" onToggle={() => toggle('playBtn')} />
+            </>
+            )}
+          </Section>
+    ),
+    learn: (
+          <Section icon={<I.list size={20} />} title="Lo que aprenderás" subtitle="Lista con viñetas que aparece debajo del video." enabled={t.learn} onToggleEnabled={() => toggle('learn')} {...sec('learn')}
+            handle={handle('learn')}>
+            <div>
+              <Label htmlFor="f-learnTitle">Título de la sección</Label>
+              <AutoTextarea single id="f-learnTitle" value={r.learnTitle} onChange={onStr('learnTitle')} placeholder="Ej. Lo que aprenderás" />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <p className="lbl" style={{ margin: 0 }}>Puntos</p>
+              {r.learn.map((it, i) => (
+                <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span aria-hidden="true" style={{ width: 26, display: 'flex', justifyContent: 'center', flex: 'none' }}>
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0B0B0C', display: 'block' }} />
+                  </span>
+                  <label className="sr" htmlFor={`lr-${it.id}`}>Punto {i + 1}</label>
+                  <AutoTextarea
+                    single
+                    id={`lr-${it.id}`}
+                    value={it.text}
+                    onChange={(e) => editList<LearnItem>('learn', (l) => l.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))}
+                    placeholder="Qué aprenderá la persona"
+                  />
+                  <button type="button" className="ib bare" onClick={() => editList<LearnItem>('learn', (l) => l.filter((x) => x.id !== it.id))} aria-label={`Eliminar punto ${i + 1}`}>
+                    <I.x size={18} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <AddButton onClick={() => editList<LearnItem>('learn', (l) => [...l, { id: uid('l'), text: '' }])}>Agregar punto</AddButton>
+          </Section>
+    ),
+    checklist: (
+          <Section icon={<I.checkbox size={20} />} title="Checklist" subtitle="Pasos que la persona puede ir marcando." enabled={t.checklist} onToggleEnabled={() => toggle('checklist')} {...sec('checklist')}
+            handle={handle('checklist')}>
+            <div>
+              <Label htmlFor="f-ckTitle">Título de la checklist</Label>
+              <AutoTextarea single id="f-ckTitle" value={r.checklistTitle} onChange={onStr('checklistTitle')} placeholder="Ej. Checklist para empezar" />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <p className="lbl" style={{ margin: 0 }}>Pasos</p>
+              {r.checklist.map((it, i) => {
+                const patch = (p: Partial<ChecklistItem>) => editList<ChecklistItem>('checklist', (l) => l.map((x) => (x.id === it.id ? { ...x, ...p } : x)));
+                return (
+                  <div key={it.id} style={{ border: '1px solid #ECECEF', borderRadius: 14, padding: 10, background: '#FCFCFC', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ color: '#A1A1A8' }} aria-hidden="true">
+                        <I.grip size={17} />
+                      </span>
+                      <label className="sr" htmlFor={`ci-${it.id}`}>Título del paso {i + 1}</label>
+                      <AutoTextarea single id={`ci-${it.id}`} value={it.text} onChange={(e) => patch({ text: e.target.value })} placeholder="Título del paso" style={{ fontWeight: 700 }} />
+                      <button type="button" className="ib bare" onClick={() => editList<ChecklistItem>('checklist', (l) => l.filter((x) => x.id !== it.id))} aria-label={`Eliminar paso ${i + 1}`}>
+                        <I.x size={18} />
+                      </button>
+                    </div>
+                    <label className="sr" htmlFor={`cd-${it.id}`}>Detalle del paso {i + 1}</label>
+                    <textarea
+                      id={`cd-${it.id}`}
+                      className="inp pbox"
+                      rows={2}
+                      value={it.detail}
+                      onChange={(e) => patch({ detail: e.target.value })}
+                      placeholder="Explica mejor este paso (opcional). Se despliega hacia abajo."
+                      style={{ fontSize: 14, marginLeft: 27, width: 'calc(100% - 27px)' }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <AddButton onClick={() => editList<ChecklistItem>('checklist', (l) => [...l, { id: uid('i'), text: '', detail: '' }])}>Agregar paso</AddButton>
+          </Section>
+    ),
+    modules: (
+          <Section
+            icon={<I.list size={20} />}
+            title="Guía por módulos"
+            subtitle="Lecciones desplegables que la persona marca como completadas. Cada una puede llevar prompts."
+            enabled={t.modules}
+            onToggleEnabled={() => toggle('modules')}
+            switchLabel="Incluir Guía por módulos"
+            {...sec('modules')}
+            handle={handle('modules')}
+          >
+            {r.modules.map((m, i) => {
+              const open = editMod === m.id;
+              return (
+                <div key={m.id} style={{ border: '1px solid #ECECEF', borderRadius: 16, background: '#FCFCFC', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 14px' }}>
+                    <button
+                      type="button"
+                      onClick={() => setEditMod(open ? null : m.id)}
+                      aria-expanded={open}
+                      aria-label={`Editar módulo ${i + 1}`}
+                      style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, textAlign: 'left', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', color: '#0B0B0C' }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 28, padding: '0 10px', borderRadius: 8, background: '#0B0B0C', color: '#FFFFFF', fontSize: 12.5, fontWeight: 800, flex: 'none' }}>
+                        Módulo {i + 1}
+                      </span>
+                      <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: m.title ? '#0B0B0C' : '#8B8B93' }}>
+                        {m.title.trim() ? plainTitle(m.title) : 'Sin título'}
+                      </span>
+                    </button>
+                    <button type="button" className="ib bare" onClick={() => moveModule(m.id, -1)} disabled={i === 0} aria-label="Subir módulo" style={{ width: 34, height: 34 }}>
+                      <I.chevUp size={17} />
+                    </button>
+                    <button type="button" className="ib bare" onClick={() => moveModule(m.id, 1)} disabled={i === r.modules.length - 1} aria-label="Bajar módulo" style={{ width: 34, height: 34 }}>
+                      <I.chevDown size={17} />
+                    </button>
+                    <button type="button" className="ib bare" onClick={() => editModules((ms) => ms.filter((x) => x.id !== m.id))} aria-label={`Eliminar módulo ${i + 1}`} style={{ width: 34, height: 34 }}>
+                      <I.trash size={17} />
+                    </button>
+                  </div>
+                  {open && (
+                    <div className="fade" style={{ padding: '14px 14px 16px', display: 'flex', flexDirection: 'column', gap: 14, borderTop: '1px solid #F0F0F2' }}>
+                      <div>
+                        <Label htmlFor={`mt-${m.id}`}>Título del módulo</Label>
+                        <AutoTextarea single id={`mt-${m.id}`} value={m.title} onChange={(e) => patchModule(m.id, { title: e.target.value })} placeholder="Ej. Instala Claude Code" />
+                      </div>
+                      <div>
+                        <Label htmlFor={`mb-${m.id}`}>Contenido de la lección</Label>
+                        <textarea id={`mb-${m.id}`} className="inp pbox" rows={4} value={m.body} onChange={(e) => patchModule(m.id, { body: e.target.value })} placeholder="Explica el paso, da instrucciones o agrega enlaces" style={{ height: 112 }} />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <p className="lbl" style={{ margin: 0 }}>
+                          Prompts de este módulo <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
+                        </p>
+                        {m.prompts.map((p, pi) => (
+                          <div key={p.id} style={{ border: '1px solid #ECECEF', borderRadius: 12, padding: 10, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {pi > 0 && (
+                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <label className="lbl" htmlFor={`pi-${p.id}`} style={{ margin: 0, fontSize: 13 }}>
+                                  Texto antes del prompt <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
+                                </label>
+                                <textarea id={`pi-${p.id}`} className="inp pbox" rows={2} value={p.intro} onChange={(e) => patchPrompt(m.id, p.id, { intro: e.target.value })} placeholder="Explica para qué sirve o cómo usar este prompt" style={{ fontSize: 14 }} />
+                              </div>
+                            )}
+                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                              <span style={{ color: '#5C5C64' }}>
+                                <I.code size={17} />
+                              </span>
+                              <label className="sr" htmlFor={`pt-${p.id}`}>Nombre del prompt</label>
+                              <AutoTextarea single id={`pt-${p.id}`} value={p.title} onChange={(e) => patchPrompt(m.id, p.id, { title: e.target.value })} placeholder="Nombre del prompt" style={{ fontWeight: 700 }} />
+                              <button
+                                type="button"
+                                className="ib bare"
+                                onClick={() => patchModule(m.id, { prompts: m.prompts.filter((q) => q.id !== p.id) })}
+                                aria-label="Eliminar prompt"
+                                style={{ width: 36, height: 36 }}
+                              >
+                                <I.x size={17} />
+                              </button>
+                            </div>
+                            <label className="sr" htmlFor={`pb-${p.id}`}>Texto del prompt</label>
+                            <textarea id={`pb-${p.id}`} className="inp mono pbox" rows={4} value={p.body} onChange={(e) => patchPrompt(m.id, p.id, { body: e.target.value })} placeholder="Escribe o pega el prompt" style={{ fontSize: 12.5, height: 104 }} />
+                          </div>
+                        ))}
+                        <AddButton ghost onClick={() => patchModule(m.id, { prompts: [...m.prompts, { id: uid('q'), intro: '', title: '', body: '' }] })}>
+                          Agregar prompt
+                        </AddButton>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #F0F0F2', paddingTop: 14 }}>
+                        <p className="lbl" style={{ margin: 0 }}>
+                          Nota al final del módulo <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
+                        </p>
+                        <label className="sr" htmlFor={`tt-${m.id}`}>Título de la nota</label>
+                        <AutoTextarea single id={`tt-${m.id}`} value={m.tipTitle} onChange={(e) => patchModule(m.id, { tipTitle: e.target.value })} placeholder="Ej. Antes de continuar, Sugerencia, Revísalo" style={{ fontWeight: 700 }} />
+                        <label className="sr" htmlFor={`tx-${m.id}`}>Texto de la nota</label>
+                        <textarea id={`tx-${m.id}`} className="inp pbox" rows={2} value={m.tipText} onChange={(e) => patchModule(m.id, { tipText: e.target.value })} placeholder="Un consejo o algo que la persona debe revisar antes de pasar al siguiente módulo" style={{ fontSize: 14 }} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <AddButton
+              onClick={() => {
+                const nid = uid('m');
+                editModules((ms) => [...ms, { id: nid, title: '', body: '', tipTitle: '', tipText: '', prompts: [] }]);
+                setEditMod(nid);
+              }}
+            >
+              Agregar módulo
+            </AddButton>
+            <Divider margin="4px 0" />
+            <Overline>AL TERMINAR LOS MÓDULOS</Overline>
+            <ToggleRow title="Conclusión" text="Tarjeta negra con el cierre de la guía." on={t.con} label="Mostrar conclusión" onToggle={() => toggle('con')} />
+            {t.con && (
+              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div>
+                  <Label htmlFor="f-conTitle">Título de la conclusión</Label>
+                  <AutoTextarea single id="f-conTitle" value={r.conTitle} onChange={onStr('conTitle')} placeholder="Ej. ¡Terminaste la guía!" />
+                </div>
+                <div>
+                  <Label htmlFor="f-conText">Texto de la conclusión</Label>
+                  <AutoTextarea id="f-conText" rows={3} value={r.conText} onChange={onStr('conText')} placeholder="Resume lo que logró la persona y cuál es su siguiente paso" />
+                </div>
+              </div>
+            )}
+            <ToggleRow title="Ayuda" text="Qué hacer si algo salió mal." on={t.fix} label="Mostrar ayuda" onToggle={() => toggle('fix')} />
+            {t.fix && (
+              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div>
+                  <Label htmlFor="f-fixTitle">Título de ayuda</Label>
+                  <AutoTextarea single id="f-fixTitle" value={r.fixTitle} onChange={onStr('fixTitle')} placeholder="Ej. ¿Algo salió mal?" />
+                </div>
+                <div>
+                  <Label htmlFor="f-fixText">Texto de ayuda</Label>
+                  <AutoTextarea id="f-fixText" rows={3} value={r.fixText} onChange={onStr('fixText')} placeholder="Qué hacer si algo no funcionó" />
+                </div>
+              </div>
+            )}
+          </Section>
+    ),
+    whatsapp: (
+          <Section
+            icon={<I.whatsapp size={20} />}
+            title="Cierre y botones"
+            subtitle="Mensaje final con tu botón de WhatsApp y, si quieres, el de la comunidad."
+            enabled={t.whatsapp}
+            onToggleEnabled={() => toggle('whatsapp')}
+            {...sec('whatsapp')}
+            handle={handle('whatsapp')}
+          >
+            <Overline>IMAGEN DEL CIERRE</Overline>
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ width: 220, height: 110, borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', background: '#F4F4F4', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {ctaMode === 'mascot' && <img src="/brand/mascota.png" alt="Imagen actual: mascota de Monetize" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />}
+                {ctaMode === 'custom' && <img src={r.ctaImage!} alt="Imagen del cierre" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                {ctaMode === 'none' && (
+                  <span style={{ fontSize: 13, color: '#5C5C64', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <I.eyeOff size={16} />
+                    Sin imagen
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <p style={{ fontSize: 13.5, color: '#4F4F57', lineHeight: 1.5 }}>Aparece arriba del mensaje final.</p>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <ImageUpload label="Cambiar imagen" onUploaded={(u) => set('ctaImage', u)} onError={(m) => showToast(m, true)} />
+                  {ctaMode !== 'none' && (
+                    <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('ctaImage', '')}>
+                      Quitar
+                    </button>
+                  )}
+                  {ctaMode !== 'mascot' && (
+                    <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('ctaImage', null)}>
+                      Usar la mascota
+                    </button>
+                  )}
+                </div>
+                <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · horizontal, 1200 × 600 px recomendado</p>
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="f-ctaVidUrl" optional>Enlace de video</Label>
+              <input id="f-ctaVidUrl" className="inp" value={r.ctaVideoUrl} onChange={onStr('ctaVideoUrl')} placeholder="Pega un enlace de YouTube, Loom o Vimeo" inputMode="url" />
+              <Hint>Si lo agregas, al tocar la imagen se abre el video.</Hint>
+            </div>
+            <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.ctaPlay} label="Mostrar botón de reproducir en la imagen del cierre" onToggle={() => toggle('ctaPlay')} />
+            <Divider />
+            <Overline>TEXTO ANTES DE LOS BOTONES</Overline>
+            <div>
+              <Label htmlFor="f-ctaTitle">Título</Label>
+              <AutoTextarea single id="f-ctaTitle" value={r.ctaTitle} onChange={onStr('ctaTitle')} placeholder="Ej. ¿Quieres aprender más?" />
+            </div>
+            <div>
+              <Label htmlFor="f-ctaText">Mensaje</Label>
+              <AutoTextarea id="f-ctaText" rows={4} value={r.ctaText} onChange={onStr('ctaText')} placeholder="Invita a la persona a dar el siguiente paso" />
+            </div>
+            <div>
+              <Label htmlFor="f-ctaKicker">Frase destacada</Label>
+              <AutoTextarea single id="f-ctaKicker" value={r.ctaKicker} onChange={onStr('ctaKicker')} placeholder="Ej. ¡Sé de los primeros en acceder a Monetize!" />
+              <Hint>Opcional. Se muestra en negritas justo antes del botón.</Hint>
+            </div>
+            <Divider />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <Overline>BOTÓN DE WHATSAPP</Overline>
+                <p style={{ fontSize: 13.5, color: '#4F4F57', marginTop: 4 }}>Invitación a tu grupo de WhatsApp.</p>
+              </div>
+              <Switch on={t.waBtn} label="Mostrar botón de WhatsApp" onToggle={() => toggle('waBtn')} />
+            </div>
+            {t.waBtn && (
+              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <Label htmlFor="f-waText">Texto del botón</Label>
+                  <AutoTextarea single id="f-waText" value={r.waText} onChange={onStr('waText')} />
+                </div>
+                <div>
+                  <Label htmlFor="f-waUrl">Enlace del grupo de WhatsApp</Label>
+                  <input id="f-waUrl" className={waErr ? 'inp err' : 'inp'} value={r.waUrl} onChange={onStr('waUrl')} placeholder="https://chat.whatsapp.com/…" aria-invalid={!!waErr} inputMode="url" />
+                  {waErr && <Hint error>{waErr === 'empty' ? 'Pega el enlace de invitación del grupo para que el botón funcione.' : 'Este enlace no es válido.'}</Hint>}
+                </div>
+              </div>
+            )}
+            <Divider />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <Overline>SEGUNDO BOTÓN · COMUNIDAD</Overline>
+              </div>
+              <Switch on={t.community} label="Mostrar segundo botón de comunidad" onToggle={() => toggle('community')} />
+            </div>
+            {t.community && (
+              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div>
+                  <Label htmlFor="f-comText">Texto del botón</Label>
+                  <AutoTextarea single id="f-comText" value={r.communityText} onChange={onStr('communityText')} />
+                </div>
+                <div>
+                  <Label htmlFor="f-comUrl">Enlace de la comunidad</Label>
+                  <input id="f-comUrl" className={comErr ? 'inp err' : 'inp'} value={r.communityUrl} onChange={onStr('communityUrl')} placeholder="https://…" aria-invalid={!!comErr} inputMode="url" />
+                  {comErr && <Hint error>{comErr === 'empty' ? 'Pega el enlace de tu comunidad para que el botón funcione.' : 'Este enlace no es válido.'}</Hint>}
+                </div>
+              </div>
+            )}
+          </Section>
+    ),
+  };
 
   return (
     <main style={{ flex: 1, minWidth: 0, padding: '32px 48px 56px', display: 'flex', flexDirection: 'column', gap: 24, background: '#FCFCFC', minHeight: '100vh' }}>
@@ -344,363 +811,23 @@ export function Editor({ id: initialId, initial, others, baseUrl }: { id: string
           </Section>
 
           <p style={{ fontSize: 12.5, fontWeight: 700, letterSpacing: '.07em', color: '#5C5C64', padding: '10px 4px 0' }}>CONTENIDO DE LA GUÍA · ACTIVA SOLO LO QUE NECESITES</p>
+          <p style={{ fontSize: 13, color: '#5C5C64', padding: '0 4px 2px', marginTop: -6, display: 'flex', alignItems: 'center', gap: 6 }}>
+            <I.grip size={15} />
+            Arrastra cada sección desde este ícono para cambiar su orden en la guía.
+          </p>
 
-          {/* ——— Video ——— */}
-          <Section icon={<I.video size={20} />} title="Video" subtitle="Video de YouTube, o imagen con enlace a Loom o Vimeo." enabled={t.video} onToggleEnabled={() => toggle('video')} {...sec('video')}>
-            <div>
-              <Label htmlFor="f-vUrl">Enlace del video</Label>
-              <input id="f-vUrl" className={r.videoUrl && !safeHref(r.videoUrl) ? 'inp err' : 'inp'} value={r.videoUrl} onChange={onStr('videoUrl')} placeholder="Pega el enlace de YouTube, Loom o Vimeo" inputMode="url" />
-              {r.videoUrl && !safeHref(r.videoUrl) && <Hint error>Este enlace no es válido.</Hint>}
-            </div>
-            {youtubeInfo(r.videoUrl) ? (
-              <Hint>Con un enlace de YouTube se muestra el video directamente: empieza solo, en silencio, con el botón de reproducir encima. No necesita imagen.</Hint>
-            ) : (
-            <>
-            <div>
-              <Label>Imagen del video</Label>
-              <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-                <div style={{ position: 'relative', width: 220, aspectRatio: '16 / 9', borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', flex: 'none' }}>
-                  {r.videoThumb ? (
-                    <img src={r.videoThumb} alt="Imagen del video" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-                  ) : (
-                    <DefaultThumb />
-                  )}
-                  {t.playBtn && (
-                    <span style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)' }}>
-                      <PlayBadge size={44} icon={20} />
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <p style={{ fontSize: 13.5, color: '#4F4F57', lineHeight: 1.5 }}>Al tocarla, se abre el video.</p>
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <ImageUpload label="Subir imagen" onUploaded={(u) => set('videoThumb', u)} onError={(m) => showToast(m, true)} />
-                    {r.videoThumb && (
-                      <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('videoThumb', null)}>
-                        Quitar
-                      </button>
-                    )}
-                  </div>
-                  <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · 1280 × 720 px recomendado</p>
-                </div>
+          <div ref={listRef} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {r.sectionOrder.map((k) => (
+              <div
+                key={k}
+                data-sec={k}
+                style={dragKey === k ? { position: 'relative', zIndex: 5, borderRadius: 20, boxShadow: '0 18px 44px rgba(11,11,12,.16)' } : undefined}
+              >
+                {content[k]}
               </div>
-            </div>
-            <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.playBtn} label="Mostrar botón de reproducir" onToggle={() => toggle('playBtn')} />
-            </>
-            )}
-          </Section>
+            ))}
+          </div>
 
-          {/* ——— Lo que aprenderás ——— */}
-          <Section icon={<I.list size={20} />} title="Lo que aprenderás" subtitle="Lista con viñetas que aparece debajo del video." enabled={t.learn} onToggleEnabled={() => toggle('learn')} {...sec('learn')}>
-            <div>
-              <Label htmlFor="f-learnTitle">Título de la sección</Label>
-              <AutoTextarea single id="f-learnTitle" value={r.learnTitle} onChange={onStr('learnTitle')} placeholder="Ej. Lo que aprenderás" />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <p className="lbl" style={{ margin: 0 }}>Puntos</p>
-              {r.learn.map((it, i) => (
-                <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span aria-hidden="true" style={{ width: 26, display: 'flex', justifyContent: 'center', flex: 'none' }}>
-                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: '#0B0B0C', display: 'block' }} />
-                  </span>
-                  <label className="sr" htmlFor={`lr-${it.id}`}>Punto {i + 1}</label>
-                  <AutoTextarea
-                    single
-                    id={`lr-${it.id}`}
-                    value={it.text}
-                    onChange={(e) => editList<LearnItem>('learn', (l) => l.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))}
-                    placeholder="Qué aprenderá la persona"
-                  />
-                  <button type="button" className="ib bare" onClick={() => editList<LearnItem>('learn', (l) => l.filter((x) => x.id !== it.id))} aria-label={`Eliminar punto ${i + 1}`}>
-                    <I.x size={18} />
-                  </button>
-                </div>
-              ))}
-            </div>
-            <AddButton onClick={() => editList<LearnItem>('learn', (l) => [...l, { id: uid('l'), text: '' }])}>Agregar punto</AddButton>
-          </Section>
-
-          {/* ——— Checklist ——— */}
-          <Section icon={<I.checkbox size={20} />} title="Checklist" subtitle="Pasos que la persona puede ir marcando." enabled={t.checklist} onToggleEnabled={() => toggle('checklist')} {...sec('checklist')}>
-            <div>
-              <Label htmlFor="f-ckTitle">Título de la checklist</Label>
-              <AutoTextarea single id="f-ckTitle" value={r.checklistTitle} onChange={onStr('checklistTitle')} placeholder="Ej. Checklist para empezar" />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <p className="lbl" style={{ margin: 0 }}>Pasos</p>
-              {r.checklist.map((it, i) => {
-                const patch = (p: Partial<ChecklistItem>) => editList<ChecklistItem>('checklist', (l) => l.map((x) => (x.id === it.id ? { ...x, ...p } : x)));
-                return (
-                  <div key={it.id} style={{ border: '1px solid #ECECEF', borderRadius: 14, padding: 10, background: '#FCFCFC', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ color: '#A1A1A8' }} aria-hidden="true">
-                        <I.grip size={17} />
-                      </span>
-                      <label className="sr" htmlFor={`ci-${it.id}`}>Título del paso {i + 1}</label>
-                      <AutoTextarea single id={`ci-${it.id}`} value={it.text} onChange={(e) => patch({ text: e.target.value })} placeholder="Título del paso" style={{ fontWeight: 700 }} />
-                      <button type="button" className="ib bare" onClick={() => editList<ChecklistItem>('checklist', (l) => l.filter((x) => x.id !== it.id))} aria-label={`Eliminar paso ${i + 1}`}>
-                        <I.x size={18} />
-                      </button>
-                    </div>
-                    <label className="sr" htmlFor={`cd-${it.id}`}>Detalle del paso {i + 1}</label>
-                    <textarea
-                      id={`cd-${it.id}`}
-                      className="inp pbox"
-                      rows={2}
-                      value={it.detail}
-                      onChange={(e) => patch({ detail: e.target.value })}
-                      placeholder="Explica mejor este paso (opcional). Se despliega hacia abajo."
-                      style={{ fontSize: 14, marginLeft: 27, width: 'calc(100% - 27px)' }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <AddButton onClick={() => editList<ChecklistItem>('checklist', (l) => [...l, { id: uid('i'), text: '', detail: '' }])}>Agregar paso</AddButton>
-          </Section>
-
-          {/* ——— Módulos ——— */}
-          <Section
-            icon={<I.list size={20} />}
-            title="Guía por módulos"
-            subtitle="Lecciones desplegables que la persona marca como completadas. Cada una puede llevar prompts."
-            enabled={t.modules}
-            onToggleEnabled={() => toggle('modules')}
-            switchLabel="Incluir Guía por módulos"
-            {...sec('modules')}
-          >
-            {r.modules.map((m, i) => {
-              const open = editMod === m.id;
-              return (
-                <div key={m.id} style={{ border: '1px solid #ECECEF', borderRadius: 16, background: '#FCFCFC', overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 10px 10px 14px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setEditMod(open ? null : m.id)}
-                      aria-expanded={open}
-                      aria-label={`Editar módulo ${i + 1}`}
-                      style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, minHeight: 36, textAlign: 'left', border: 0, background: 'transparent', padding: 0, cursor: 'pointer', font: 'inherit', color: '#0B0B0C' }}
-                    >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', height: 28, padding: '0 10px', borderRadius: 8, background: '#0B0B0C', color: '#FFFFFF', fontSize: 12.5, fontWeight: 800, flex: 'none' }}>
-                        Módulo {i + 1}
-                      </span>
-                      <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: m.title ? '#0B0B0C' : '#8B8B93' }}>
-                        {m.title.trim() ? plainTitle(m.title) : 'Sin título'}
-                      </span>
-                    </button>
-                    <button type="button" className="ib bare" onClick={() => moveModule(m.id, -1)} disabled={i === 0} aria-label="Subir módulo" style={{ width: 34, height: 34 }}>
-                      <I.chevUp size={17} />
-                    </button>
-                    <button type="button" className="ib bare" onClick={() => moveModule(m.id, 1)} disabled={i === r.modules.length - 1} aria-label="Bajar módulo" style={{ width: 34, height: 34 }}>
-                      <I.chevDown size={17} />
-                    </button>
-                    <button type="button" className="ib bare" onClick={() => editModules((ms) => ms.filter((x) => x.id !== m.id))} aria-label={`Eliminar módulo ${i + 1}`} style={{ width: 34, height: 34 }}>
-                      <I.trash size={17} />
-                    </button>
-                  </div>
-                  {open && (
-                    <div className="fade" style={{ padding: '14px 14px 16px', display: 'flex', flexDirection: 'column', gap: 14, borderTop: '1px solid #F0F0F2' }}>
-                      <div>
-                        <Label htmlFor={`mt-${m.id}`}>Título del módulo</Label>
-                        <AutoTextarea single id={`mt-${m.id}`} value={m.title} onChange={(e) => patchModule(m.id, { title: e.target.value })} placeholder="Ej. Instala Claude Code" />
-                      </div>
-                      <div>
-                        <Label htmlFor={`mb-${m.id}`}>Contenido de la lección</Label>
-                        <textarea id={`mb-${m.id}`} className="inp pbox" rows={4} value={m.body} onChange={(e) => patchModule(m.id, { body: e.target.value })} placeholder="Explica el paso, da instrucciones o agrega enlaces" style={{ height: 112 }} />
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        <p className="lbl" style={{ margin: 0 }}>
-                          Prompts de este módulo <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
-                        </p>
-                        {m.prompts.map((p, pi) => (
-                          <div key={p.id} style={{ border: '1px solid #ECECEF', borderRadius: 12, padding: 10, background: '#FFFFFF', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                            {pi > 0 && (
-                              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                                <label className="lbl" htmlFor={`pi-${p.id}`} style={{ margin: 0, fontSize: 13 }}>
-                                  Texto antes del prompt <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
-                                </label>
-                                <textarea id={`pi-${p.id}`} className="inp pbox" rows={2} value={p.intro} onChange={(e) => patchPrompt(m.id, p.id, { intro: e.target.value })} placeholder="Explica para qué sirve o cómo usar este prompt" style={{ fontSize: 14 }} />
-                              </div>
-                            )}
-                            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                              <span style={{ color: '#5C5C64' }}>
-                                <I.code size={17} />
-                              </span>
-                              <label className="sr" htmlFor={`pt-${p.id}`}>Nombre del prompt</label>
-                              <AutoTextarea single id={`pt-${p.id}`} value={p.title} onChange={(e) => patchPrompt(m.id, p.id, { title: e.target.value })} placeholder="Nombre del prompt" style={{ fontWeight: 700 }} />
-                              <button
-                                type="button"
-                                className="ib bare"
-                                onClick={() => patchModule(m.id, { prompts: m.prompts.filter((q) => q.id !== p.id) })}
-                                aria-label="Eliminar prompt"
-                                style={{ width: 36, height: 36 }}
-                              >
-                                <I.x size={17} />
-                              </button>
-                            </div>
-                            <label className="sr" htmlFor={`pb-${p.id}`}>Texto del prompt</label>
-                            <textarea id={`pb-${p.id}`} className="inp mono pbox" rows={4} value={p.body} onChange={(e) => patchPrompt(m.id, p.id, { body: e.target.value })} placeholder="Escribe o pega el prompt" style={{ fontSize: 12.5, height: 104 }} />
-                          </div>
-                        ))}
-                        <AddButton ghost onClick={() => patchModule(m.id, { prompts: [...m.prompts, { id: uid('q'), intro: '', title: '', body: '' }] })}>
-                          Agregar prompt
-                        </AddButton>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderTop: '1px solid #F0F0F2', paddingTop: 14 }}>
-                        <p className="lbl" style={{ margin: 0 }}>
-                          Nota al final del módulo <span style={{ fontWeight: 500, color: '#5C5C64' }}>(opcional)</span>
-                        </p>
-                        <label className="sr" htmlFor={`tt-${m.id}`}>Título de la nota</label>
-                        <AutoTextarea single id={`tt-${m.id}`} value={m.tipTitle} onChange={(e) => patchModule(m.id, { tipTitle: e.target.value })} placeholder="Ej. Antes de continuar, Sugerencia, Revísalo" style={{ fontWeight: 700 }} />
-                        <label className="sr" htmlFor={`tx-${m.id}`}>Texto de la nota</label>
-                        <textarea id={`tx-${m.id}`} className="inp pbox" rows={2} value={m.tipText} onChange={(e) => patchModule(m.id, { tipText: e.target.value })} placeholder="Un consejo o algo que la persona debe revisar antes de pasar al siguiente módulo" style={{ fontSize: 14 }} />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-            <AddButton
-              onClick={() => {
-                const nid = uid('m');
-                editModules((ms) => [...ms, { id: nid, title: '', body: '', tipTitle: '', tipText: '', prompts: [] }]);
-                setEditMod(nid);
-              }}
-            >
-              Agregar módulo
-            </AddButton>
-            <Divider margin="4px 0" />
-            <Overline>AL TERMINAR LOS MÓDULOS</Overline>
-            <ToggleRow title="Conclusión" text="Tarjeta negra con el cierre de la guía." on={t.con} label="Mostrar conclusión" onToggle={() => toggle('con')} />
-            {t.con && (
-              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div>
-                  <Label htmlFor="f-conTitle">Título de la conclusión</Label>
-                  <AutoTextarea single id="f-conTitle" value={r.conTitle} onChange={onStr('conTitle')} placeholder="Ej. ¡Terminaste la guía!" />
-                </div>
-                <div>
-                  <Label htmlFor="f-conText">Texto de la conclusión</Label>
-                  <AutoTextarea id="f-conText" rows={3} value={r.conText} onChange={onStr('conText')} placeholder="Resume lo que logró la persona y cuál es su siguiente paso" />
-                </div>
-              </div>
-            )}
-            <ToggleRow title="Ayuda" text="Qué hacer si algo salió mal." on={t.fix} label="Mostrar ayuda" onToggle={() => toggle('fix')} />
-            {t.fix && (
-              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div>
-                  <Label htmlFor="f-fixTitle">Título de ayuda</Label>
-                  <AutoTextarea single id="f-fixTitle" value={r.fixTitle} onChange={onStr('fixTitle')} placeholder="Ej. ¿Algo salió mal?" />
-                </div>
-                <div>
-                  <Label htmlFor="f-fixText">Texto de ayuda</Label>
-                  <AutoTextarea id="f-fixText" rows={3} value={r.fixText} onChange={onStr('fixText')} placeholder="Qué hacer si algo no funcionó" />
-                </div>
-              </div>
-            )}
-          </Section>
-
-          {/* ——— Cierre y botones ——— */}
-          <Section
-            icon={<I.whatsapp size={20} />}
-            title="Cierre y botones"
-            subtitle="Mensaje final con tu botón de WhatsApp y, si quieres, el de la comunidad."
-            enabled={t.whatsapp}
-            onToggleEnabled={() => toggle('whatsapp')}
-            {...sec('whatsapp')}
-          >
-            <Overline>IMAGEN DEL CIERRE</Overline>
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              <div style={{ width: 220, height: 110, borderRadius: 14, overflow: 'hidden', border: '1px solid #ECECEF', background: '#F4F4F4', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {ctaMode === 'mascot' && <img src="/brand/mascota.png" alt="Imagen actual: mascota de Monetize" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center 20%', display: 'block' }} />}
-                {ctaMode === 'custom' && <img src={r.ctaImage!} alt="Imagen del cierre" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
-                {ctaMode === 'none' && (
-                  <span style={{ fontSize: 13, color: '#5C5C64', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <I.eyeOff size={16} />
-                    Sin imagen
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <p style={{ fontSize: 13.5, color: '#4F4F57', lineHeight: 1.5 }}>Aparece arriba del mensaje final.</p>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <ImageUpload label="Cambiar imagen" onUploaded={(u) => set('ctaImage', u)} onError={(m) => showToast(m, true)} />
-                  {ctaMode !== 'none' && (
-                    <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('ctaImage', '')}>
-                      Quitar
-                    </button>
-                  )}
-                  {ctaMode !== 'mascot' && (
-                    <button type="button" className="btn btn-g btn-sm" style={{ height: 42 }} onClick={() => set('ctaImage', null)}>
-                      Usar la mascota
-                    </button>
-                  )}
-                </div>
-                <p style={{ fontSize: 12.5, color: '#5C5C64' }}>JPG o PNG · horizontal, 1200 × 600 px recomendado</p>
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="f-ctaVidUrl" optional>Enlace de video</Label>
-              <input id="f-ctaVidUrl" className="inp" value={r.ctaVideoUrl} onChange={onStr('ctaVideoUrl')} placeholder="Pega un enlace de YouTube, Loom o Vimeo" inputMode="url" />
-              <Hint>Si lo agregas, al tocar la imagen se abre el video.</Hint>
-            </div>
-            <ToggleRow title="Botón de reproducir" text="Círculo translúcido encima de la imagen." on={t.ctaPlay} label="Mostrar botón de reproducir en la imagen del cierre" onToggle={() => toggle('ctaPlay')} />
-            <Divider />
-            <Overline>TEXTO ANTES DE LOS BOTONES</Overline>
-            <div>
-              <Label htmlFor="f-ctaTitle">Título</Label>
-              <AutoTextarea single id="f-ctaTitle" value={r.ctaTitle} onChange={onStr('ctaTitle')} placeholder="Ej. ¿Quieres aprender más?" />
-            </div>
-            <div>
-              <Label htmlFor="f-ctaText">Mensaje</Label>
-              <AutoTextarea id="f-ctaText" rows={4} value={r.ctaText} onChange={onStr('ctaText')} placeholder="Invita a la persona a dar el siguiente paso" />
-            </div>
-            <div>
-              <Label htmlFor="f-ctaKicker">Frase destacada</Label>
-              <AutoTextarea single id="f-ctaKicker" value={r.ctaKicker} onChange={onStr('ctaKicker')} placeholder="Ej. ¡Sé de los primeros en acceder a Monetize!" />
-              <Hint>Opcional. Se muestra en negritas justo antes del botón.</Hint>
-            </div>
-            <Divider />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ flex: 1 }}>
-                <Overline>BOTÓN DE WHATSAPP</Overline>
-                <p style={{ fontSize: 13.5, color: '#4F4F57', marginTop: 4 }}>Invitación a tu grupo de WhatsApp.</p>
-              </div>
-              <Switch on={t.waBtn} label="Mostrar botón de WhatsApp" onToggle={() => toggle('waBtn')} />
-            </div>
-            {t.waBtn && (
-              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div>
-                  <Label htmlFor="f-waText">Texto del botón</Label>
-                  <AutoTextarea single id="f-waText" value={r.waText} onChange={onStr('waText')} />
-                </div>
-                <div>
-                  <Label htmlFor="f-waUrl">Enlace del grupo de WhatsApp</Label>
-                  <input id="f-waUrl" className={waErr ? 'inp err' : 'inp'} value={r.waUrl} onChange={onStr('waUrl')} placeholder="https://chat.whatsapp.com/…" aria-invalid={!!waErr} inputMode="url" />
-                  {waErr && <Hint error>{waErr === 'empty' ? 'Pega el enlace de invitación del grupo para que el botón funcione.' : 'Este enlace no es válido.'}</Hint>}
-                </div>
-              </div>
-            )}
-            <Divider />
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ flex: 1 }}>
-                <Overline>SEGUNDO BOTÓN · COMUNIDAD</Overline>
-              </div>
-              <Switch on={t.community} label="Mostrar segundo botón de comunidad" onToggle={() => toggle('community')} />
-            </div>
-            {t.community && (
-              <div className="fade" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div>
-                  <Label htmlFor="f-comText">Texto del botón</Label>
-                  <AutoTextarea single id="f-comText" value={r.communityText} onChange={onStr('communityText')} />
-                </div>
-                <div>
-                  <Label htmlFor="f-comUrl">Enlace de la comunidad</Label>
-                  <input id="f-comUrl" className={comErr ? 'inp err' : 'inp'} value={r.communityUrl} onChange={onStr('communityUrl')} placeholder="https://…" aria-invalid={!!comErr} inputMode="url" />
-                  {comErr && <Hint error>{comErr === 'empty' ? 'Pega el enlace de tu comunidad para que el botón funcione.' : 'Este enlace no es válido.'}</Hint>}
-                </div>
-              </div>
-            )}
-          </Section>
 
           {/* ——— Botón de la barra superior ——— */}
           <section className="card" style={{ borderRadius: 20, padding: 22, display: 'flex', flexDirection: 'column', gap: 14 }}>

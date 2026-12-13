@@ -1,6 +1,6 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { withDefaults, type Resource, type ResourceInput } from '../resource';
+import { withDefaults, type Resource, type ResourceInput, type SectionId } from '../resource';
 import { STORAGE_BUCKET } from '../env';
 import { supabasePublic, supabaseSession } from '../supabase/server';
 import { ALLOWED_IMAGE_TYPES, DuplicateError, ORPHAN_GRACE_MS, type ResourceRepo } from './types';
@@ -37,7 +37,9 @@ type Row = {
   join_text: string | null;
   join_url: string | null;
   footer_text: string | null;
-  toggles: Partial<Resource['toggles']> | null;
+  // Además de los interruptores guarda el orden de las secciones en la clave
+  // `sectionOrder` (así no hace falta una columna nueva en la base de datos).
+  toggles: (Partial<Resource['toggles']> & { sectionOrder?: SectionId[] }) | null;
   created_at: string;
   updated_at: string;
 };
@@ -77,7 +79,8 @@ function fromRow(r: Row): Resource {
     joinText: s(r.join_text),
     joinUrl: s(r.join_url),
     footerText: s(r.footer_text),
-    toggles: { ...withDefaults({}).toggles, ...(r.toggles ?? {}) },
+    toggles: { ...withDefaults({}).toggles, ...togglesOnly(r.toggles) },
+    sectionOrder: r.toggles?.sectionOrder,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   }) as Resource;
@@ -115,8 +118,13 @@ function toRow(i: ResourceInput): Omit<Row, 'id' | 'created_at' | 'updated_at'> 
     join_text: i.joinText,
     join_url: i.joinUrl,
     footer_text: i.footerText,
-    toggles: i.toggles,
+    toggles: { ...i.toggles, sectionOrder: i.sectionOrder },
   };
+}
+
+function togglesOnly(t: Row['toggles']): Partial<Resource['toggles']> {
+  const { sectionOrder: _o, ...rest } = t ?? {};
+  return rest;
 }
 
 /** Traduce violaciones de UNIQUE (23505) a un error de campo. */

@@ -123,6 +123,11 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .mz a.nv{color:#3A3A40}.mz a.nv:hover{color:#0B0B0C}.mz a.nv.on{color:#0B0B0C}
 .mz .btn-p,.mz .btn-p:hover{color:#fff}
 .ib[disabled]{opacity:.35;cursor:not-allowed}
+/* Asa para arrastrar secciones en el editor */
+.drag-h{width:30px;height:44px;margin-right:-8px;flex:none;border:0;border-radius:10px;background:transparent;color:#A1A1A8;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;padding:0}
+.drag-h:hover{color:#0B0B0C;background:#F4F4F5}
+.drag-h.on{cursor:grabbing;color:#0B0B0C;background:#F4F4F5}
+.drag-h:focus-visible{outline:2px solid #0B0B0C;outline-offset:2px}
 .overlay{position:fixed;inset:0;background:rgba(11,11,12,.42);z-index:60;display:flex;justify-content:center;align-items:center;padding:20px}
 .dialog{width:440px;max-width:100%;background:#fff;border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:14px;box-shadow:0 30px 80px rgba(11,11,12,.25)}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;background:#0B0B0C;color:#fff;font-size:14px;font-weight:600;padding:12px 18px;border-radius:12px;box-shadow:0 14px 34px rgba(11,11,12,.22)}
@@ -132,6 +137,10 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 /* Página pública */
 .pub{min-height:100%;background:#fff}
 .pub-col{max-width:480px;margin:0 auto;position:relative}
+/* Guía en una columna (celular y vista previa): las secciones siguen el orden
+   elegido en el editor con la propiedad `order`; los contenedores no cuentan. */
+.gb{display:flex;flex-direction:column}
+.gb-m1,.gb-side,.gb-m2{display:contents}
 .gb-side:empty{display:none}
 .ytp-mount iframe{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;pointer-events:none}
 .ytp button{font-family:inherit}
@@ -173,6 +182,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub .gb-title{grid-area:title;padding:48px 0 30px!important;gap:14px!important;max-width:900px}
 .pub .gb-title h1{font-size:56px!important;letter-spacing:-0.045em!important}
 .pub .gb-title p{font-size:13px!important}
+.pub .gb-m1,.pub .gb-m2,.pub .gb-side{display:block}
 .pub .gb-m1{grid-area:m1}
 .pub .gb-m2{grid-area:m2;min-width:0}
 .pub .gb-side{grid-area:side;position:sticky;top:96px;align-self:start}
@@ -180,7 +190,7 @@ button.nv{background:transparent;font:inherit}button.nv:hover{background:#F3F3F5
 .pub .gb-m1>*,.pub .gb-m2>*,.pub .gb-side>*{padding-left:0!important;padding-right:0!important}
 .pub .gb-m1>:first-child,.pub .gb-side>:first-child{padding-top:0!important}
 .pub .gb-m1>p{font-size:16.5px!important;line-height:1.6!important;padding-top:22px!important}
-.pub .gb-m1>div:first-child>a,.pub .gb-m1>div:first-child>div,.pub .gb-m1>div:first-child>button{border-radius:22px!important;box-shadow:0 24px 60px rgba(11,11,12,.10)}
+.pub .gb-video>a,.pub .gb-video>div,.pub .gb-video>button{border-radius:22px!important;box-shadow:0 24px 60px rgba(11,11,12,.10)}
 .pub .gb-side>div>div{background:#FFFFFF;box-shadow:0 10px 30px rgba(11,11,12,.04)}
 .pub .gb-m2>div:first-child{padding-top:40px!important;gap:12px!important}
 .pub .gb-m2 h2{font-size:22px!important}

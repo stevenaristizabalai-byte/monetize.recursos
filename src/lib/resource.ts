@@ -34,6 +34,23 @@ export type ToggleKey = (typeof TOGGLE_KEYS)[number];
 export type Toggles = Record<ToggleKey, boolean>;
 
 /**
+ * Secciones de "Contenido de la guía" que el admin puede reordenar arrastrándolas.
+ * "Información" (título, descripción, tiempo y nivel) va siempre arriba y no se mueve.
+ */
+export const SECTION_IDS = ['video', 'learn', 'checklist', 'modules', 'whatsapp'] as const;
+export type SectionId = (typeof SECTION_IDS)[number];
+export const DEFAULT_SECTION_ORDER: SectionId[] = [...SECTION_IDS];
+
+/** Deja un orden válido: sin repetidos ni desconocidos, y con las que falten al final. */
+export function normalizeSectionOrder(raw: unknown): SectionId[] {
+  const list = Array.isArray(raw) ? raw : [];
+  const seen = new Set<SectionId>();
+  for (const v of list) if ((SECTION_IDS as readonly unknown[]).includes(v)) seen.add(v as SectionId);
+  for (const v of SECTION_IDS) seen.add(v);
+  return [...seen];
+}
+
+/**
  * Imagen del cierre:
  *  - null        → mascota de Monetize (valor por defecto)
  *  - ''          → sin imagen
@@ -73,6 +90,8 @@ export type ResourceInput = {
   joinUrl: string;
   footerText: string;
   toggles: Toggles;
+  /** Orden de las secciones de contenido en la guía. */
+  sectionOrder: SectionId[];
 };
 
 export type Resource = ResourceInput & {
@@ -305,6 +324,7 @@ export function newResourceDraft(): ResourceInput {
     joinUrl: '',
     footerText: 'Monetize | Steven Aristizábal',
     toggles: { ...NEW_RESOURCE_TOGGLES },
+    sectionOrder: [...DEFAULT_SECTION_ORDER],
   };
 }
 
@@ -313,6 +333,7 @@ export function withDefaults<T extends Partial<ResourceInput>>(r: T): ResourceIn
   const base = newResourceDraft();
   const merged = { ...base, learn: [], checklist: [], modules: [], ...r } as ResourceInput & T;
   merged.toggles = { ...DEFAULT_TOGGLES, ...(r.toggles ?? {}) };
+  merged.sectionOrder = normalizeSectionOrder(r.sectionOrder);
   return merged;
 }
 

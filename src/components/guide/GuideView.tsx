@@ -1,10 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { I } from '../icons';
 import { DefaultThumb, PlayBadge } from './Thumb';
 import { copyText } from '@/lib/clipboard';
-import { PLATFORM_NAME, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput } from '@/lib/resource';
+import { PLATFORM_NAME, normalizeSectionOrder, safeHref, videoEmbedUrl, videoPlatform, youtubeInfo, type ResourceInput, type SectionId } from '@/lib/resource';
 import { YouTubePlayer } from './YouTubePlayer';
 
 /* ───────────────────────── Progreso del visitante ───────────────────────── */
@@ -222,22 +222,17 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
 
   // Estructura: en el celular todo va en una columna (mismo orden que el DOM).
   // En escritorio (solo página pública, ver .pub en globals.css) se reparte en dos columnas.
-  return (
-    <div className="gb">
-      <div className="gb-title" style={{ padding: '22px 18px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {!!r.eyebrow && (
-          <p style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.12em', textTransform: 'uppercase', color: '#000', ...pre }}>
-            {r.eyebrow}
-          </p>
-        )}
-        <h1 style={{ fontSize: 36, lineHeight: 1.02, fontWeight: 800, letterSpacing: '-0.04em', ...pre }}>
-          {r.title || (preview ? 'Título de tu guía' : '')}
-        </h1>
-      </div>
+  // Orden elegido en el editor. "Información" (título, descripción, tiempo y nivel) va siempre arriba;
+  // si el video es lo primero, se mantiene pegado al título, antes de la descripción.
+  const order = normalizeSectionOrder(r.sectionOrder);
+  const videoFirst = order[0] === 'video';
+  const isSide = (k: SectionId) => k === 'learn' || k === 'checklist';
+  // En el celular todo va en una columna y el orden lo da la propiedad CSS `order`.
+  const ord = (k: SectionId) => (k === 'video' && videoFirst ? 1 : 3 + order.indexOf(k));
 
-      <div className="gb-m1">
-      {t.video && (
-        <div style={{ padding: '14px 14px 0' }}>
+  const blocks: Record<SectionId, ReactNode> = {
+    video: t.video && (
+        <div className="gb-video" style={{ padding: '14px 14px 0', order: ord('video') }}>
           {vYt ? (
             // YouTube: solo el video (sin imagen). Empieza solo y en silencio; el botón Play lo reinicia con sonido.
             <YouTubePlayer
@@ -286,46 +281,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             </p>
           )}
         </div>
-      )}
-
-      {!!r.description && (
-        <p style={{ padding: '16px 18px 0', fontSize: 14.5, lineHeight: 1.55, color: '#4F4F57', ...pre }}>{r.description}</p>
-      )}
-
-      {!!(r.duration || r.level) && (
-        <div
-          style={{
-            padding: '12px 18px 0',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 14,
-            flexWrap: 'wrap',
-            fontSize: 13.5,
-            fontWeight: 500,
-            color: '#3A3A40',
-          }}
-        >
-          {!!r.duration && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <I.clock size={18} />
-              {r.duration}
-            </span>
-          )}
-          {!!(r.duration && r.level) && <span aria-hidden="true" style={{ width: 1, height: 16, background: '#DCDCE0' }} />}
-          {!!r.level && (
-            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              <I.bars size={18} />
-              {r.level}
-            </span>
-          )}
-        </div>
-      )}
-
-      </div>
-
-      <div className="gb-side">
-      {t.learn && (learn.length > 0 || preview) && (
-        <div style={{ padding: '22px 14px 0' }}>
+    ),
+    learn: t.learn && (learn.length > 0 || preview) && (
+        <div style={{ padding: '22px 14px 0', order: ord('learn') }}>
           <div style={{ border: '1px solid #ECECEF', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {!!r.learnTitle && <h2 style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{r.learnTitle}</h2>}
             <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -340,10 +298,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             </ul>
           </div>
         </div>
-      )}
-
-      {t.checklist && (items.length > 0 || preview) && (
-        <div style={{ padding: '22px 14px 0' }}>
+    ),
+    checklist: t.checklist && (items.length > 0 || preview) && (
+        <div style={{ padding: '22px 14px 0', order: ord('checklist') }}>
           <div style={{ border: '1px solid #ECECEF', borderRadius: 18, padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
             {!!r.checklistTitle && <h2 style={{ fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em' }}>{r.checklistTitle}</h2>}
             {items.map((it) => {
@@ -412,13 +369,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             })}
           </div>
         </div>
-      )}
-
-      </div>
-
-      <div className="gb-m2">
-      {t.modules && (
-        <div style={{ padding: '24px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+    ),
+    modules: t.modules && (
+        <div style={{ padding: '24px 14px 0', display: 'flex', flexDirection: 'column', gap: 10, order: ord('modules') }}>
           {modules.length > 0 && (
             <div style={{ padding: '0 4px', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -579,10 +532,9 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             </div>
           )}
         </div>
-      )}
-
-      {t.whatsapp && (
-        <div style={{ padding: '22px 14px 0' }}>
+    ),
+    whatsapp: t.whatsapp && (
+        <div style={{ padding: '22px 14px 0', order: ord('whatsapp') }}>
           <div className="gb-ctacard" style={{ background: '#F4F4F4', borderRadius: 20, overflow: 'hidden' }}>
             {ctaEmbed && playing === 'cta' ? (
               <div className="gb-ctavid" style={{ position: 'relative', aspectRatio: '16 / 9', background: '#000' }}>
@@ -654,11 +606,74 @@ export function GuideBody({ r, progress, preview = false }: BodyProps) {
             </div>
           </div>
         </div>
+    ),
+  };
+
+  const info = (
+    <>
+      {!!r.description && (
+        <p style={{ order: 2, padding: '16px 18px 0', fontSize: 14.5, lineHeight: 1.55, color: '#4F4F57', ...pre }}>{r.description}</p>
       )}
 
+      {!!(r.duration || r.level) && (
+        <div
+          style={{
+            order: 2,
+            padding: '12px 18px 0',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            flexWrap: 'wrap',
+            fontSize: 13.5,
+            fontWeight: 500,
+            color: '#3A3A40',
+          }}
+        >
+          {!!r.duration && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <I.clock size={18} />
+              {r.duration}
+            </span>
+          )}
+          {!!(r.duration && r.level) && <span aria-hidden="true" style={{ width: 1, height: 16, background: '#DCDCE0' }} />}
+          {!!r.level && (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+              <I.bars size={18} />
+              {r.level}
+            </span>
+          )}
+        </div>
+      )}
+    </>
+  );
+
+  return (
+    <div className="gb">
+      <div className="gb-title" style={{ padding: '22px 18px 4px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {!!r.eyebrow && (
+          <p style={{ fontSize: 12, fontWeight: 500, letterSpacing: '.12em', textTransform: 'uppercase', color: '#000', ...pre }}>
+            {r.eyebrow}
+          </p>
+        )}
+        <h1 style={{ fontSize: 36, lineHeight: 1.02, fontWeight: 800, letterSpacing: '-0.04em', ...pre }}>
+          {r.title || (preview ? 'Título de tu guía' : '')}
+        </h1>
       </div>
 
-      <div className="gb-foot" style={{ padding: '28px 18px 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
+      <div className="gb-m1">
+      {videoFirst && blocks.video}
+      {info}
+      </div>
+
+      <div className="gb-side">
+      {order.filter(isSide).map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}
+      </div>
+
+      <div className="gb-m2">
+      {order.filter((k) => !isSide(k) && !(k === 'video' && videoFirst)).map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}
+      </div>
+
+      <div className="gb-foot" style={{ order: 99, padding: '28px 18px 26px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, textAlign: 'center' }}>
         <img src="/brand/logo-simbolo.png" alt="Monetize" style={{ height: 16, width: 'auto', opacity: 0.9 }} />
         {!!r.footerText && <p style={{ fontSize: 12, fontWeight: 500, lineHeight: 1.45, color: '#5C5C64', maxWidth: 320 }}>{r.footerText}</p>}
       </div>

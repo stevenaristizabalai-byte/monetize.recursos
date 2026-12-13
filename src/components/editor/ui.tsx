@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { I } from '../icons';
 
 export function Switch({ on, label, onToggle }: { on: boolean; label: string; onToggle: () => void }) {
@@ -78,10 +78,25 @@ type SectionProps = {
   switchLabel?: string;
   children: ReactNode;
   id?: string;
+  /** Asa para arrastrar la sección y cambiar su orden. */
+  handle?: SectionHandle;
 };
 
+export type SectionHandle = { label: string; dragging: boolean } & Pick<
+  ButtonHTMLAttributes<HTMLButtonElement>,
+  'onPointerDown' | 'onPointerMove' | 'onPointerUp' | 'onPointerCancel' | 'onKeyDown'
+>;
+
+function DragHandle({ label, dragging, ...events }: SectionHandle) {
+  return (
+    <button type="button" className={dragging ? 'drag-h on' : 'drag-h'} aria-label={label} title="Arrastra para cambiar el orden" {...events}>
+      <I.grip size={18} />
+    </button>
+  );
+}
+
 /** Tarjeta colapsable del formulario. */
-export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, onToggleEnabled, switchLabel, children, id }: SectionProps) {
+export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, onToggleEnabled, switchLabel, children, id, handle }: SectionProps) {
   const hasSwitch = enabled !== undefined && !!onToggleEnabled;
   const showBody = open && (!hasSwitch || enabled);
   const chevron = <span style={{ color: '#5C5C64' }}>{open ? <I.chevUp size={20} /> : <I.chevDown size={20} />}</span>;
@@ -102,7 +117,8 @@ export function Section({ icon, title, subtitle, open, onToggleOpen, enabled, on
   return (
     <section id={id} className="card" style={{ borderRadius: 20, overflow: 'hidden', scrollMarginTop: 24 }}>
       {hasSwitch ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 18px 14px 22px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: handle ? '14px 18px 14px 8px' : '14px 18px 14px 22px' }}>
+          {handle && <DragHandle {...handle} />}
           <button type="button" onClick={onToggleOpen} aria-expanded={open} style={{ ...btnStyle, flex: 1, minWidth: 0, padding: '4px 0' }}>
             {head}
           </button>

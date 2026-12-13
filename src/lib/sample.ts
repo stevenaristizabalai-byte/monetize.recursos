@@ -1,4 +1,4 @@
-import { DEFAULT_TOGGLES, type ResourceInput } from './resource';
+import { DEFAULT_SECTION_ORDER, DEFAULT_TOGGLES, type ResourceInput } from './resource';
 
 /** Recurso de ejemplo (el del diseño). Se usa para sembrar el modo local. */
 export const SAMPLE_RESOURCE: ResourceInput = {
@@ -91,4 +91,5 @@ export const SAMPLE_RESOURCE: ResourceInput = {
   joinUrl: '',
   footerText: 'Monetize | Steven Aristizábal',
   toggles: { ...DEFAULT_TOGGLES },
+  sectionOrder: [...DEFAULT_SECTION_ORDER],
 };

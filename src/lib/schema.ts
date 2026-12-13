@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DEFAULT_TOGGLES, KEYWORD_MAX, SLUG_MAX, TOGGLE_KEYS, cleanSlug, normalizeKeyword } from './resource';
+import { DEFAULT_SECTION_ORDER, DEFAULT_TOGGLES, KEYWORD_MAX, SECTION_IDS, SLUG_MAX, TOGGLE_KEYS, cleanSlug, normalizeKeyword, normalizeSectionOrder } from './resource';
 import type { ResourceInput, Toggles } from './resource';
 
 const text = (max: number) => z.string().max(max).default('');
@@ -72,6 +72,11 @@ export const resourceInputSchema = z.object({
   joinUrl: text(2048),
   footerText: text(300),
   toggles: toggles.default(DEFAULT_TOGGLES),
+  sectionOrder: z
+    .array(z.enum(SECTION_IDS))
+    .max(SECTION_IDS.length * 2)
+    .transform(normalizeSectionOrder)
+    .default(DEFAULT_SECTION_ORDER),
 }) satisfies z.ZodType<ResourceInput, unknown>;
 
 export type ParsedResource = z.output<typeof resourceInputSchema>;
