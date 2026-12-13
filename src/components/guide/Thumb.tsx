@@ -24,8 +24,11 @@ export function DefaultThumb() {
   );
 }
 
-/** Botón de reproducir translúcido. */
-export function PlayBadge({ size = 56, icon = 26, shadow = false }: { size?: number; icon?: number; shadow?: boolean }) {
+/**
+ * Botón de reproducir: círculo oscuro translúcido, sin borde, igual al del
+ * reproductor de YouTube de la guía (.ytp-big / .ytp-preplay en globals.css).
+ */
+export function PlayBadge({ size = 60, icon = 28, shadow = false }: { size?: number; icon?: number; shadow?: boolean }) {
   return (
     <span
       style={{
@@ -35,16 +38,13 @@ export function PlayBadge({ size = 56, icon = 26, shadow = false }: { size?: num
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: 'rgba(255,255,255,.12)',
-        border: '1px solid rgba(255,255,255,.4)',
-        WebkitBackdropFilter: 'blur(4px)',
-        backdropFilter: 'blur(4px)',
+        background: 'rgba(0,0,0,.5)',
         color: '#FFFFFF',
         boxShadow: shadow ? '0 6px 18px rgba(0,0,0,.18)' : undefined,
       }}
     >
       <svg width={icon} height={icon} viewBox="0 0 24 24" aria-hidden="true" style={{ display: 'block' }}>
-        <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
+        <path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.4-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z" fill="currentColor" />
       </svg>
     </span>
   );
